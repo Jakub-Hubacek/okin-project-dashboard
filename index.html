@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prehľad projektov</title>
+<link rel="stylesheet" href="https://okin-brandkit.jakubhajek.rocks/pub/v1/webfonts/fonts.css">
+<link rel="stylesheet" href="https://okin-brandkit.jakubhajek.rocks/pub/v1/css/tokens.css">
+<style>
+:root{
+  --green:var(--okin-color-green-500,#28D174);
+  --green-dk:var(--okin-color-green-700,#007E47);
+  --navy:var(--okin-color-navy-900,#050545);
+  --white:var(--okin-color-white,#FFFFFF);
+  --grey-100:var(--okin-color-grey-100,#FAFAFA);
+  --grey-200:var(--okin-color-grey-200,#F2F2F2);
+  --grey-400:var(--okin-color-grey-400,#949494);
+  --muted:var(--okin-color-grey-700,#616079);
+  --red:var(--okin-color-red-600,#B3132B);
+  --amber:var(--okin-color-amber-700,#8A5A00);
+  --line:rgba(5,5,69,.12);
+  --line-strong:rgba(5,5,69,.24);
+  --radius:10px;
+  --font:'Poppins',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--grey-100);color:var(--navy);font-family:var(--font);font-size:15px;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--green-dk)}
+.wrap{max-width:1280px;margin:0 auto;padding:0 24px}
+
+/* ---------- header ---------- */
+.top{background:var(--navy);color:var(--white)}
+.top .wrap{display:flex;align-items:center;gap:24px;padding-top:22px;padding-bottom:22px;flex-wrap:wrap}
+.logo{width:150px;color:var(--white);flex:none;display:block}
+.logo svg{width:100%;height:auto;display:block}
+.top-title{flex:1;min-width:220px;border-left:2px solid var(--green);padding-left:20px}
+.top-title h1{margin:0;font-size:24px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+.top-title p{margin:2px 0 0;font-size:13px;opacity:.75}
+.top-meta{font-size:13px;text-align:right;opacity:.85}
+.top-meta strong{display:block;font-weight:500;opacity:1}
+.gate{max-width:560px;margin:56px auto;padding:40px 32px;text-align:center}
+.gate h2{margin:0 0 8px;font-size:22px;font-weight:600}
+.gate p{color:var(--muted);margin:0 0 22px}
+.login-form{max-width:320px;margin:0 auto}
+.login-form .lbl .field{width:100%}
+.gate .login-err{color:var(--red);min-height:1.5em;margin:8px 0 14px;font-size:13.5px;text-align:left}
+.spinner{width:36px;height:36px;border-radius:50%;border:3px solid var(--grey-200);border-top-color:var(--green-dk);margin:0 auto 16px;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation-duration:3s}}
+.top-actions{display:flex;gap:8px}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);background:var(--white);color:var(--navy);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn:hover{border-color:var(--navy)}
+.btn-primary{background:var(--green);border-color:var(--green);color:var(--navy)}
+.btn-primary:hover{border-color:var(--navy)}
+.btn-dark{background:var(--navy);border-color:var(--navy);color:var(--white)}
+.btn-ghost-light{background:transparent;color:var(--white);border-color:rgba(255,255,255,.4)}
+.btn-ghost-light:hover{border-color:var(--white)}
+.btn-sm{padding:5px 12px;font-size:13px}
+.btn-danger{color:var(--red)}
+.btn-danger:hover{border-color:var(--red)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.row-click:focus-visible{outline:2px solid var(--green-dk);outline-offset:2px}
+
+/* ---------- layout blocks ---------- */
+main{padding:28px 0 48px}
+.section{margin-top:32px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.section-head h2{margin:0;font-size:18px;font-weight:600}
+.section-head .hint{font-size:13px;color:var(--muted)}
+.card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius)}
+
+/* ---------- KPI ---------- */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.kpi{padding:18px 20px}
+.kpi-label{font-size:13px;color:var(--muted);font-weight:500}
+.kpi-value{font-size:32px;font-weight:600;line-height:1.15;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi-value small{font-size:15px;font-weight:500;color:var(--muted);margin-left:4px}
+.kpi-sub{font-size:13px;color:var(--muted);margin-top:4px}
+.kpi-sub .bad{color:var(--red);font-weight:500}
+.seg{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--grey-200);margin-top:14px;gap:2px}
+.seg span{display:block;height:100%}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:13px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+
+/* ---------- chips / dots ---------- */
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.h-ok{background:var(--green-dk)} .h-risk{background:var(--amber)} .h-crit{background:var(--red)}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--grey-200);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.chip-status{background:transparent;border:1px solid var(--line-strong)}
+.chip-status.s-run{background:var(--green);border-color:var(--green)}
+.chip-status.s-hold{border-style:dashed}
+.chip-status.s-done{color:var(--muted)}
+
+/* ---------- filters ---------- */
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:14px 16px}
+.filters input[type=search]{flex:1;min-width:200px}
+.field{border:1px solid var(--line-strong);border-radius:8px;padding:8px 12px;background:var(--white);min-width:0}
+select.field{padding-right:28px}
+
+/* ---------- attention ---------- */
+.attn{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.attn-card{padding:16px 18px;border-left:4px solid var(--amber);cursor:pointer}
+.attn-card.crit{border-left-color:var(--red)}
+.attn-card h3{margin:0 0 4px;font-size:15px;font-weight:600}
+.attn-card .meta{font-size:13px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.attn-card p{margin:10px 0 0;font-size:13.5px}
+.attn-card p b{font-weight:600}
+.empty{padding:24px;text-align:center;color:var(--muted);font-size:14px}
+
+/* ---------- project table ---------- */
+.ptable{width:100%;border-collapse:collapse}
+.ptable th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:500;text-align:left;padding:12px 14px;border-bottom:1px solid var(--line)}
+.ptable td{padding:14px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:14px}
+.ptable tr:last-child td{border-bottom:0}
+.row-click{cursor:pointer}
+.row-click:hover td{background:var(--grey-100)}
+.pname{font-weight:600}
+.psub{font-size:12.5px;color:var(--muted)}
+.prog{display:flex;align-items:center;gap:10px;min-width:140px}
+.bar{flex:1;height:8px;background:var(--grey-200);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green-dk);border-radius:999px}
+.prog b{font-weight:600;font-size:13px;width:38px;text-align:right;font-variant-numeric:tabular-nums}
+.late{color:var(--red);font-weight:500}
+.soon{color:var(--amber);font-weight:500}
+
+/* ---------- gantt ---------- */
+.gantt-scroll{overflow-x:auto}
+.gantt{min-width:720px;padding:8px 16px 14px}
+.g-row{display:grid;grid-template-columns:220px 1fr;align-items:stretch}
+.g-label{padding:9px 12px 9px 0;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.g-track{position:relative;min-height:38px}
+.g-head .g-track{min-height:28px;border-bottom:1px solid var(--line)}
+.g-month{position:absolute;top:0;bottom:0;border-left:1px solid var(--line);font-size:11.5px;color:var(--muted);padding:5px 0 0 6px;white-space:nowrap}
+.g-grid{position:absolute;top:0;bottom:0;border-left:1px solid var(--line)}
+.g-today{position:absolute;top:0;bottom:0;width:0;border-left:2px solid var(--navy);z-index:2}
+.g-today-label{position:absolute;top:4px;transform:translateX(-50%);background:var(--navy);color:var(--white);font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:4px;z-index:3;white-space:nowrap}
+.g-bar{position:absolute;top:11px;height:16px;border-radius:999px;background:var(--grey-200);border:1px solid var(--line-strong);overflow:hidden;cursor:pointer;min-width:6px}
+.g-bar i{display:block;height:100%}
+.g-bar.ok i{background:var(--green-dk)} .g-bar.risk i{background:var(--amber)} .g-bar.crit i{background:var(--red)}
+.g-bar.done{opacity:.5} .g-bar.done i{background:var(--muted)}
+.g-bar.plan{border-style:dashed;background:var(--white)}
+.g-ms{position:absolute;top:13px;width:12px;height:12px;transform:translateX(-50%) rotate(45deg);background:var(--white);border:2px solid var(--navy);z-index:2}
+.g-ms.done{background:var(--navy)}
+.g-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);padding:0 16px 14px}
+.g-legend span{display:inline-flex;align-items:center;gap:6px}
+.g-legend .ms{width:10px;height:10px;transform:rotate(45deg);border:2px solid var(--navy);display:inline-block}
+
+/* ---------- milestones list ---------- */
+.ms-list{list-style:none;margin:0;padding:0}
+.ms-list li{display:grid;grid-template-columns:110px 1fr auto;gap:14px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
+.ms-list li:last-child{border-bottom:0}
+.ms-list li:hover{background:var(--grey-100)}
+.ms-date{font-weight:600;font-variant-numeric:tabular-nums}
+.ms-proj{font-size:12.5px;color:var(--muted)}
+.two-col{display:grid;grid-template-columns:3fr 2fr;gap:24px}
+
+/* ---------- drawer / modal ---------- */
+#overlay:empty{display:none}
+.backdrop{position:fixed;inset:0;background:rgba(5,5,69,.45);z-index:50;display:flex;justify-content:flex-end}
+.drawer{background:var(--white);width:min(620px,100%);height:100%;overflow-y:auto;padding:28px 32px 40px}
+.modal-wrap{justify-content:center;align-items:flex-start;overflow-y:auto;padding:32px 16px}
+.modal{background:var(--white);width:min(860px,100%);border-radius:var(--radius);padding:28px 32px}
+.d-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.d-head h2{margin:0;font-size:22px;font-weight:600;line-height:1.25}
+.x{border:0;background:var(--grey-200);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:20px;line-height:1;flex:none}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;margin:20px 0;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.facts div span{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.facts div strong{font-weight:500;font-size:14.5px}
+.d-block{margin-top:22px}
+.d-block h3{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+.d-block p{margin:0;white-space:pre-wrap}
+.check-list{list-style:none;margin:0;padding:0}
+.check-list li{display:flex;gap:12px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
+.check-list li:last-child{border-bottom:0}
+.check-list .ck{width:18px;height:18px;border-radius:5px;border:2px solid var(--navy);flex:none;position:relative;top:3px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--white)}
+.check-list .ck.on{background:var(--navy)}
+.check-list .when{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}
+.timeline{list-style:none;margin:0;padding:0}
+.timeline li{padding:8px 0 8px 18px;border-left:2px solid var(--green);margin-left:4px}
+.timeline time{display:block;font-size:12px;color:var(--muted);font-weight:500}
+
+/* ---------- admin ---------- */
+.admin-bar{background:var(--navy);color:var(--white);position:sticky;top:0;z-index:20}
+.admin-bar .wrap{display:flex;gap:12px;align-items:center;padding-top:14px;padding-bottom:14px;flex-wrap:wrap}
+.admin-bar h1{margin:0;font-size:18px;font-weight:600;flex:1;min-width:180px;display:flex;align-items:center;gap:12px}
+.admin-bar .logo{width:96px}
+.dirty{font-size:12.5px;background:var(--green);color:var(--navy);border-radius:999px;padding:2px 10px;font-weight:600}
+.saved{font-size:12.5px;opacity:.7;font-weight:400}
+.note{padding:14px 18px;font-size:13.5px;display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.note.warn{border-left:4px solid var(--amber)}
+.note.info{border-left:4px solid var(--green-dk)}
+.note p{margin:0;flex:1;min-width:240px}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+.form-grid .full{grid-column:1/-1}
+label.lbl{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:500;color:var(--muted)}
+label.lbl .field{color:var(--navy);font-size:14.5px;width:100%}
+textarea.field{min-height:80px;resize:vertical}
+.pad{padding:18px 20px}
+.atable td{padding:10px 12px}
+.atable td .field{padding:6px 8px;font-size:13.5px}
+.atable .num{width:76px}
+.actions{display:flex;gap:6px;justify-content:flex-end}
+.ms-edit{display:grid;grid-template-columns:1fr 160px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.ms-edit label{display:flex;gap:6px;align-items:center;font-size:13px;white-space:nowrap}
+.upd-edit{display:grid;grid-template-columns:150px 1fr auto;gap:8px;align-items:start;margin-bottom:8px}
+.subhead{font-size:14px;font-weight:600;margin:24px 0 10px;padding-top:18px;border-top:1px solid var(--line)}
+.modal-foot{display:flex;gap:10px;justify-content:flex-end;margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:var(--white);padding:10px 18px;border-radius:999px;font-size:14px;z-index:100;max-width:calc(100% - 32px)}
+footer{border-top:1px solid var(--line);padding:18px 0 28px;font-size:12.5px;color:var(--muted)}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+footer a{color:var(--muted)}
+
+/* ---------- responsive ---------- */
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.two-col{grid-template-columns:1fr}}
+@media (max-width:760px){
+  .wrap{padding:0 16px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi-value{font-size:26px}
+  .top-meta{text-align:left}
+  .admin-bar h1{flex-basis:100%;flex-wrap:wrap;font-size:17px;gap:10px}
+  .admin-bar .logo{width:72px}
+  .gate{margin:32px auto;padding:28px 20px}
+  .ptable thead{display:none}
+  .ptable,.ptable tbody,.ptable tr,.ptable td{display:block;width:100%}
+  .ptable tr{border-bottom:1px solid var(--line);padding:10px 0}
+  .ptable td{border:0;padding:4px 16px}
+  .ptable td[data-l]::before{content:attr(data-l);display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .form-grid{grid-template-columns:1fr}
+  .facts{grid-template-columns:1fr}
+  .drawer,.modal{padding:22px 18px}
+  .ms-edit{grid-template-columns:1fr 1fr}
+  .upd-edit{grid-template-columns:1fr}
+  .ms-list li{grid-template-columns:1fr auto}
+  .ms-list li .ms-date{grid-column:1/-1}
+}
+@media (max-width:420px){.kpis{grid-template-columns:1fr}}
+
+/* ---------- print ---------- */
+@media print{
+  body{background:var(--white);font-size:12px}
+  .top,.admin-bar{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .no-print,.top-actions,.filters,footer{display:none!important}
+  .card{break-inside:avoid}
+  .section{break-inside:avoid-page}
+  .seg span,.bar i,.g-bar i,.dot,.chip-status.s-run{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="overlay"></div>
+
+<!--
+  Lokálne dáta sa použijú iba pri otvorení súboru priamo z disku (lokálny režim).
+  Na webe sa dáta načítavajú z tajného GitHub Gistu (odkaz ?d=<ID>).
+-->
+<script id="project-data" type="application/json">
+{"meta": {"title": "Prehľad projektov", "subtitle": "OKIN FACILITY SK · projektové portfólio"}, "projects": []}
+</script>
+
+<script>
+(function(){
+'use strict';
+
+/* ======================= konštanty ======================= */
+const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 337.91" fill="currentColor" aria-hidden="true">
+<path d="M1332.41,1.35V57h23.39V1.35Z"/><path d="M1521.89,45.08c-5.76,0-7.7-.63-7.7-7.88V1.35h-56.51l-1.65.24c-34.76,5.15-52.75,13.58-52.75,32.76v.18c0,16,12.66,24.78,35.32,24.78,26.06,0,47.88-11,55.23-27.45l1.84.55c-4,19.28-.92,26.8,22,26.9a43.16,43.16,0,0,0,7-.55l3-13.68ZM1490.8,13.44c0,17.61-20.72,30.72-42.65,30.72-13.58,0-20.93-3.95-20.93-11.64v-.19c0-11,10.1-14.49,36.89-18.44l26.69-4Z"/><path d="M1632.87,18.85c-1.47,16.6-14.68,25.78-37.34,25.78-25,0-38.73-12.58-38.73-35.41v-1a46.79,46.79,0,0,1,.47-6.86h-24.08a60.83,60.83,0,0,0-.33,6.57V9.39c0,32.47,21.75,49.73,62.67,49.73,36.79,0,57.88-12.84,60.91-37.15Z"/><path d="M1671.55,1.35V57h23.39V1.35Z"/><path d="M1713.16,1.35V57h23.39V1.35Z"/><path d="M1754.78,1.35V57h23.39V1.35Z"/><path d="M1851.34,43.43c-13.11,0-19.36-5.68-19.36-17.71V1.35h-23.4v28.5c0,19.54,11,29.09,33.76,29.09,13,0,23.39-2.12,31.29-5.88l1.47-14.86A60.35,60.35,0,0,1,1851.34,43.43Z"/><path d="M1957.57,1.35l-6.37,14c-3.56,7.8-6.78,15.6-10,24.41h-1.83A207.82,207.82,0,0,0,1929,15.35l-6.88-14h-23.54l29.14,56.49L1925.16,63c-2.57,5.23-6.7,7.15-22.76,8.06l-19.53,1.21,2.94,19c41.18-2.77,55.49-9.91,72.27-44.77l22.05-45.11Z"/><path d="M1354.88,114.26c0-9.08,3.3-11.91,24.13-13.11l20.72-1.1-2.46-14.5c-51.93,2.48-64.86,9.63-64.86,29.07v5.15H1313v14.5h19.45v81.82h23.39V134.27h43.3v-14.5h-44.22Z"/><path d="M1521.89,204.16c-5.76,0-7.7-.63-7.7-7.88v-44.5c0-23.21-16.51-33.94-52.65-33.94-37.84,0-57.2,12.46-56,35l23.13,2.56c-1.21-16.06,10.54-23.86,32.55-23.86,19.81,0,29.54,6.07,29.54,19.73v4.31L1456,160.68c-34.76,5.15-52.75,13.57-52.75,32.75v.19c0,16,12.66,24.77,35.32,24.77,26.06,0,47.88-11,55.23-27.44l1.84.55c-4,19.28-.92,26.79,22,26.89a42.06,42.06,0,0,0,7-.55l3-13.68Zm-31.09-31.64c0,17.61-20.72,30.73-42.65,30.73-13.58,0-20.93-3.95-20.93-11.65v-.18c0-11,10.1-14.5,36.89-18.45l26.69-4Z"/><path d="M1632.87,177.92c-1.47,16.61-14.68,25.79-37.34,25.79-25,0-38.73-12.58-38.73-35.42v-1c0-22.84,13.58-35.22,38.44-35.22,22.85,0,35.69,10.36,37.26,29.34l23.21-3.2c-2.38-26.42-23.13-40.55-60.47-40.55-40.82,0-62.38,17.16-62.38,49.35v1.46c0,32.48,21.75,49.74,62.67,49.74,36.79,0,57.88-12.85,60.91-37.16Z"/><path d="M1671.55,119.77v96.32h23.39V119.77Zm-1.3-30.19v17.63h26V89.58Z"/><path d="M1713.16,87.67V216.09h23.39V87.67Z"/><path d="M1754.78,119.77v96.32h23.39V119.77Zm-1.29-30.19v17.63h26V89.58Z"/><path d="M1876,134.27v-14.5h-44V91.88l-23.4,6v21.92h-19.44v14.5h19.44v54.66c0,19.55,11,29.1,33.76,29.1,13,0,23.39-2.12,31.29-5.89l1.47-14.86a60.7,60.7,0,0,1-23.76,5.23c-13.11,0-19.36-5.68-19.36-17.71V134.27Z"/><path d="M1976.06,119.77l-24.86,54.67c-3.56,7.8-6.78,15.59-10,24.41h-1.83A207.11,207.11,0,0,0,1929,174.44l-26.88-54.67h-24.49l50.09,97.14-2.57,5.15c-2.57,5.23-6.7,7.14-22.76,8.06l-19.53,1.2,2.94,19c41.18-2.77,55.49-9.92,72.27-44.77L2000,119.77Z"/><path d="M1354.88,273.34c0-9.08,3.3-11.91,24.13-13.11l20.72-1.1-2.46-14.49c-51.93,2.48-64.86,9.63-64.86,29.07v5.15H1313v14.5h19.45v43.22h23.39V293.36h43.3v-14.5h-44.22Z"/><path d="M1461.54,276.93c-37.84,0-57.2,12.45-56,34.95l23.13,2.57c-1.21-16.07,10.54-23.86,32.55-23.86,19.81,0,29.54,6.06,29.54,19.72v4.32L1456,319.76c-23.11,3.42-38.81,8.29-46.73,16.82h31.87c5.63-1.71,13.19-3.08,22.94-4.52l26.69-4v3.58a21,21,0,0,1-.57,5h24V310.86C1514.19,287.65,1497.68,276.93,1461.54,276.93Z"/><path d="M1595.24,276.74c-40.82,0-62.38,17.16-62.38,49.35v1.47a65,65,0,0,0,.61,9h24.19a47,47,0,0,1-.86-9.21v-1c0-22.85,13.58-35.24,38.44-35.24,22.85,0,35.69,10.38,37.26,29.35l23.21-3.19C1653.33,290.87,1632.58,276.74,1595.24,276.74Z"/><path d="M1671.55,278.86v57.72h23.39V278.86Zm-1.3-30.19v17.61h26V248.67Z"/><path d="M1713.16,246.75v89.83h23.39V246.75Z"/><path d="M1754.78,278.86v57.72h23.39V278.86Zm-1.29-30.19v17.61h26V248.67Z"/><path d="M1832,278.86V251l-23.4,6v21.93h-19.44v14.5h19.44v43.22H1832V293.36h44v-14.5Z"/><path d="M1976.06,278.86l-24.86,54.66c-.47,1-.92,2-1.39,3.06h22L2000,278.86Zm-73.93,0h-24.49l29.77,57.72h23.08c-.46-1-1-2-1.48-3.06Z"/><path d="M554.69,1.36,448.51,165.53V1.36H336.76V151.18C327.83,66.33,256.07,0,168.85,0,75.6,0,0,75.8,0,169.05a168.85,168.85,0,0,0,336.76,17.88V336.59H448.51V172.42L554.69,336.59h251V1.36ZM168.85,226.41a57.36,57.36,0,1,1,57.36-57.36A57.36,57.36,0,0,1,168.85,226.41ZM694,333.38,595.57,191.32l-147.06-22v-.67l147.06-22L694,4.57Z"/><polygon points="1090.69 1.34 1096.27 329.32 1095.16 329.32 1020.97 1.34 834.66 1.34 834.66 336.57 945.11 336.57 939.53 8.58 940.64 8.58 1014.83 336.57 1201.14 336.57 1201.14 1.34 1090.69 1.34"/>
+</svg>`;
+const STATUS   = {plan:'Plánovaný', run:'Prebieha', hold:'Pozastavený', done:'Ukončený'};
+const HEALTH   = {ok:'V poriadku', risk:'Riziko', crit:'Kritické'};
+const PRIORITY = {high:'Vysoká', mid:'Stredná', low:'Nízka'};
+const HEALTH_ORDER = {crit:0, risk:1, ok:2};
+const DRAFT_KEY  = 'okin-projekty-draft:' + location.pathname;
+const TODAY = new Date(); TODAY.setHours(0,0,0,0);
+
+/* ======================= stav ======================= */
+let data = JSON.parse(document.getElementById('project-data').textContent);
+data.meta = data.meta || {}; data.projects = data.projects || [];
+let savedSnapshot = JSON.stringify(data);
+const viewFromHash = () => location.hash === '#admin' ? 'admin' : 'dashboard';
+let view = viewFromHash();
+const filters = {q:'', status:'active', owner:'', health:''};
+
+/* ======================= pomocné funkcie ======================= */
+const $  = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const isoToday = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const parseD = s => { if(!s) return null; const [y,m,d] = String(s).split('-').map(Number); return (y&&m&&d) ? new Date(y,m-1,d) : null; };
+const fmtD = s => { const d=parseD(s); return d ? d.toLocaleDateString('sk-SK',{day:'numeric',month:'numeric',year:'numeric'}) : '—'; };
+const fmtEur = n => (n===null||n===undefined||n==='') ? '—' : Number(n).toLocaleString('sk-SK',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+const daysTo = s => { const d=parseD(s); return d ? Math.round((d-TODAY)/86400000) : null; };
+const dni = n => n===1 ? 'deň' : (n>=2 && n<=4) ? 'dni' : 'dní';
+const pct = n => Math.max(0, Math.min(100, Number(n)||0));
+const uid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const isDirty = () => JSON.stringify(data) !== savedSnapshot;
+const active = p => p.status !== 'done';
+
+function dueText(s, done){
+  const d = daysTo(s); if(d===null || done) return '';
+  if(d < 0)  return `<span class="late">${-d} ${dni(-d)} po termíne</span>`;
+  if(d === 0) return `<span class="soon">dnes</span>`;
+  if(d <= 14) return `<span class="soon">o ${d} ${dni(d)}</span>`;
+  if(d <= 60) return `o ${d} ${dni(d)}`;
+  return '';
+}
+function nextMilestone(p){
+  return (p.milestones||[]).filter(m=>!m.done && m.date).sort((a,b)=>a.date.localeCompare(b.date))[0] || null;
+}
+function isOverdue(p){
+  if(!active(p)) return false;
+  if(p.deadline && daysTo(p.deadline) < 0) return true;
+  return (p.milestones||[]).some(m => !m.done && m.date && daysTo(m.date) < 0);
+}
+const healthChip = h => `<span class="chip"><span class="dot h-${esc(h)}"></span>${esc(HEALTH[h]||h)}</span>`;
+const statusChip = s => `<span class="chip chip-status s-${esc(s)}">${esc(STATUS[s]||s)}</span>`;
+const progBar = v => `<div class="prog"><div class="bar"><i style="width:${pct(v)}%"></i></div><b>${pct(v)} %</b></div>`;
+
+function toast(msg){
+  const t = document.createElement('div'); t.className='toast'; t.textContent=msg; t.setAttribute('role','status');
+  document.body.appendChild(t); setTimeout(()=>t.remove(), 3800);
+}
+function download(content, name, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content],{type}));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ======================= koncept (localStorage) ======================= */
+function persistDraft(){
+  try{
+    if(isDirty()) localStorage.setItem(DRAFT_KEY, JSON.stringify({ts:Date.now(), data}));
+    else localStorage.removeItem(DRAFT_KEY);
+  }catch(e){}
+}
+function readDraft(){
+  try{
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY));
+    if(d && d.data && JSON.stringify(d.data) !== savedSnapshot) return d;
+  }catch(e){}
+  return null;
+}
+function dropDraft(){ try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} }
+
+/* ======================= GitHub: web na Pages, dáta v tajnom Giste ======================= */
+const ONLINE = /^https?:$/.test(location.protocol);
+const GH = window.__GH_API__ || 'https://api.github.com';
+const GH_RAW = window.__GH_RAW__ || 'https://gist.githubusercontent.com';
+const DATA_FILE = 'projekty.json';
+const TOKEN_KEY = 'okin-projekty-token', GIST_KEY = 'okin-projekty-gist', OWNER_KEY = 'okin-projekty-owner';
+const store = {
+  get(k){ try{ return sessionStorage.getItem(k) || localStorage.getItem(k) || ''; }catch(e){ return ''; } },
+  set(k, v, persist){
+    try{ sessionStorage.removeItem(k); }catch(e){}
+    try{ localStorage.removeItem(k); }catch(e){}
+    if(!v) return;
+    try{ (persist ? localStorage : sessionStorage).setItem(k, v); }catch(e){}
+  }
+};
+const cleanId = s => String(s||'').trim().replace(/^.*\//,'').replace(/[^a-f0-9]/gi,'');
+let gistId = cleanId(new URLSearchParams(location.search).get('d') || store.get(GIST_KEY));
+let token = store.get(TOKEN_KEY);
+let loadedVersion = '';
+let phase = !ONLINE ? 'ready' : gistId ? 'loading' : 'nolink';   // loading | error | nolink | ready
+let phaseMsg = '';
+function rememberGist(id){
+  gistId = id; store.set(GIST_KEY, id, true);
+  const q = new URLSearchParams(location.search);
+  if(q.get('d') !== id){ q.set('d', id); history.replaceState(null, '', location.pathname + '?' + q.toString() + location.hash); }
+}
+if(ONLINE && gistId) rememberGist(gistId);
+const shareLink = () => location.origin + location.pathname + '?d=' + gistId;
+
+async function ghFetch(path, {auth=false, method='GET', body} = {}){
+  const headers = {'Accept':'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28'};
+  if(auth && token) headers.Authorization = 'Bearer ' + token;
+  if(body) headers['Content-Type'] = 'application/json';
+  return fetch(GH + path, {method, headers, body, cache:'no-store'});
+}
+async function ghError(r, msg){
+  let detail = ''; try{ detail = (await r.json()).message || ''; }catch(e){}
+  let why;
+  if(r.status === 401) why = 'GitHub token je neplatný alebo vypršal';
+  else if((r.status === 403 || r.status === 429) && r.headers.get('x-ratelimit-remaining') === '0') why = 'GitHub dočasne obmedzil počet načítaní, skúste to o pár minút';
+  else if(r.status === 403) why = 'token nemá oprávnenie „Gists: Read and write“';
+  else if(r.status === 404) why = 'dáta sa nenašli – skontrolujte odkaz (alebo token nemá prístup ku Gistom)';
+  else why = 'chyba ' + r.status + (detail ? ': ' + detail : '');
+  const e = new Error(`${msg} – ${why}.`);
+  e.status = r.status; e.rateLimited = /obmedzil/.test(why);
+  return e;
+}
+async function fetchGist(auth){
+  const r = await ghFetch('/gists/' + gistId, {auth});
+  if(!r.ok) throw await ghError(r, 'Dáta sa nepodarilo načítať');
+  return r.json();
+}
+const gistVersion = g => (g.history && g.history[0] && g.history[0].version) || g.updated_at || '';
+async function gistJSON(g){
+  const f = g.files && g.files[DATA_FILE];
+  if(!f) throw new Error(`V Giste chýba súbor ${DATA_FILE}.`);
+  const txt = f.truncated ? await (await fetch(f.raw_url, {cache:'no-store'})).text() : f.content;
+  return JSON.parse(txt);
+}
+async function loadRemote(){
+  phase = 'loading'; render();
+  try{
+    let d;
+    try{
+      const g = await fetchGist(!!token);
+      if(g.owner && g.owner.login) store.set(OWNER_KEY, g.owner.login, true);
+      d = await gistJSON(g); loadedVersion = gistVersion(g);
+    }catch(e){
+      const owner = store.get(OWNER_KEY);
+      if(!(e.rateLimited && owner)) throw e;
+      // záloha pri obmedzení API: verejná „raw“ adresa Gistu (môže byť pár minút stará)
+      const r = await fetch(`${GH_RAW}/${encodeURIComponent(owner)}/${gistId}/raw/${DATA_FILE}?t=${Date.now()}`, {cache:'no-store'});
+      if(!r.ok) throw e;
+      d = await r.json(); loadedVersion = '';
+    }
+    setData(d); phase = 'ready';
+  }catch(e){
+    console.error(e); phase = 'error';
+    phaseMsg = e instanceof SyntaxError ? 'Dáta v Giste nie sú platný JSON. Obnovte predchádzajúcu verziu v histórii Gistu (Revisions).' : (e.message || 'Dáta sa nepodarilo načítať.');
+  }
+  render();
+}
+function setData(d){
+  d = d && typeof d === 'object' ? d : {};
+  d.meta = d.meta || {}; d.projects = Array.isArray(d.projects) ? d.projects : [];
+  data = d; savedSnapshot = JSON.stringify(data);
+}
+function commitSaved(out){
+  data = out; savedSnapshot = JSON.stringify(data); dropDraft(); render();
+}
+let saving = false;
+async function save(){
+  if(saving) return;
+  const out = clone(data); out.meta.updatedAt = new Date().toISOString();
+  const body = JSON.stringify(out, null, 1);
+  if(!ONLINE){
+    download(body, DATA_FILE, 'application/json');
+    commitSaved(out); toast('Stiahnutý ' + DATA_FILE + '.');
+    return;
+  }
+  saving = true;
+  const btn = $('#a-save'); if(btn){ btn.disabled = true; btn.textContent = 'Ukladám…'; }
+  try{
+    const cur = await fetchGist(true);
+    if(loadedVersion && gistVersion(cur) !== loadedVersion)
+      throw Object.assign(new Error('Uloženie zrušené – dáta medzitým zmenil niekto iný (alebo iné okno).'), {status:412});
+    const r = await ghFetch('/gists/' + gistId, {auth:true, method:'PATCH', body:JSON.stringify({files:{[DATA_FILE]:{content:body}}})});
+    if(!r.ok) throw await ghError(r, 'Uloženie zlyhalo');
+    loadedVersion = gistVersion(await r.json());
+    saving = false;
+    commitSaved(out); toast('Uložené. Riaditeľ uvidí zmeny po obnovení stránky.');
+  }catch(e){
+    saving = false; console.error(e);
+    if(e.status === 401){ store.set(TOKEN_KEY, ''); token = ''; }
+    alert(e.message + (e.status === 412 ? '\n\nVaše zmeny ostali v prehliadači ako koncept. Obnovte stránku, skontrolujte aktuálne dáta a koncept podľa potreby obnovte.' : '') + (e.status === 401 ? '\n\nZmeny ostali ako koncept – prihláste sa novým tokenom.' : ''));
+    render();
+  }
+}
+function signOut(){ store.set(TOKEN_KEY, ''); token = ''; }
+
+/* ======================= render ======================= */
+function render(){
+  document.title = (view==='admin' ? 'Správa · ' : '') + (data.meta.title || 'Prehľad projektov');
+  if(view === 'admin' && ONLINE && !token) return renderLogin();
+  if(view === 'admin' && ONLINE && !gistId) return renderSetup();
+  if(phase === 'nolink') return renderNoLink();
+  if(phase !== 'ready') return renderGate();
+  if(view === 'admin') return renderAdmin();
+  renderDashboard();
+}
+function gateShell(body){
+  $('#app').innerHTML = `
+  <header class="top"><div class="wrap">
+    <div class="logo" aria-label="OKIN Facility">${LOGO}</div>
+    <div class="top-title"><h1>${esc(data.meta.title || 'Prehľad projektov')}</h1><p>OKIN FACILITY</p></div>
+  </div></header>
+  <main class="wrap"><div class="card gate">${body}</div></main>`;
+}
+function renderGate(){
+  gateShell(phase === 'loading'
+    ? `<div class="spinner" aria-hidden="true"></div><p role="status">Načítavam dáta…</p>`
+    : `<h2>Niečo sa nepodarilo</h2><p role="alert">${esc(phaseMsg)}</p><button class="btn btn-dark" id="g-retry">Skúsiť znova</button>`);
+  if($('#g-retry')) $('#g-retry').addEventListener('click', loadRemote);
+}
+function renderNoLink(){
+  gateShell(`<h2>Chýba odkaz na dáta</h2>
+    <p>Otvorte prehľad cez celý odkaz, ktorý ste dostali (obsahuje <code>?d=…</code>).</p>
+    <a class="btn" href="#admin">Správa projektov</a>`);
+}
+function renderLogin(){
+  gateShell(`
+    <h2>Správa projektov</h2>
+    <p>Zadajte svoj GitHub token (oprávnenie <b>Gists: Read and write</b>).</p>
+    <form id="g-form" class="login-form">
+      <label class="lbl" style="text-align:left">GitHub token<input class="field" type="password" id="g-pw" autocomplete="off" spellcheck="false" placeholder="github_pat_…" required></label>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13.5px;margin-top:10px;text-align:left"><input type="checkbox" id="g-remember"> Zapamätať na tomto zariadení</label>
+      <p class="login-err" id="g-err" role="alert"></p>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-primary" type="submit" id="g-submit">Pokračovať</button>
+        <a class="btn" href="#">Späť na prehľad</a>
+      </div>
+    </form>`);
+  $('#g-pw').focus();
+  $('#g-form').addEventListener('submit', async e=>{
+    e.preventDefault();
+    const t = $('#g-pw').value.trim(), btn = $('#g-submit'), err = $('#g-err');
+    if(!t) return;
+    btn.disabled = true; btn.textContent = 'Overujem…'; err.textContent = '';
+    const prev = token; token = t;
+    try{
+      const r = await ghFetch('/user', {auth:true});
+      if(!r.ok) throw await ghError(r, 'Prihlásenie zlyhalo');
+      const me = (await r.json()).login;
+      if(gistId){
+        const g = await fetchGist(true);
+        if(g.owner && g.owner.login !== me) throw new Error(`Token patrí účtu ${me}, ale dáta patria účtu ${g.owner.login}.`);
+      }
+      store.set(TOKEN_KEY, t, $('#g-remember').checked);
+      if(gistId) loadRemote(); else render();
+      return;
+    }catch(ex){ token = prev; err.textContent = ex.message; }
+    btn.disabled = false; btn.textContent = 'Pokračovať'; $('#g-pw').select();
+  });
+}
+function renderSetup(){
+  gateShell(`
+    <h2>Prvé nastavenie</h2>
+    <p>Dáta projektov sa uložia do <b>tajného Gistu</b> na vašom GitHub účte. Vytvorte nový, alebo vložte odkaz na existujúci.</p>
+    <button class="btn btn-primary" id="s-create">Vytvoriť úložisko dát</button>
+    <form id="s-form" class="login-form" style="margin-top:22px">
+      <label class="lbl" style="text-align:left">Existujúci Gist (odkaz alebo ID)<input class="field" id="s-id" spellcheck="false" required></label>
+      <p class="login-err" id="s-err" role="alert"></p>
+      <button class="btn" type="submit">Pripojiť</button>
+    </form>`);
+  $('#s-create').addEventListener('click', async ()=>{
+    const btn = $('#s-create'); btn.disabled = true; btn.textContent = 'Vytváram…';
+    try{
+      const content = JSON.stringify(data, null, 1);
+      const r = await ghFetch('/gists', {auth:true, method:'POST', body:JSON.stringify({
+        description:'OKIN – Prehľad projektov (dáta dashboardu)', public:false, files:{[DATA_FILE]:{content}}})});
+      if(!r.ok) throw await ghError(r, 'Vytvorenie zlyhalo');
+      rememberGist((await r.json()).id); loadRemote();
+    }catch(ex){ $('#s-err').textContent = ex.message; btn.disabled = false; btn.textContent = 'Vytvoriť úložisko dát'; }
+  });
+  $('#s-form').addEventListener('submit', e=>{
+    e.preventDefault();
+    const id = cleanId($('#s-id').value);
+    if(id.length < 20){ $('#s-err').textContent = 'Toto nevyzerá ako ID Gistu.'; return; }
+    rememberGist(id); loadRemote();
+  });
+}
+
+/* ---------- DASHBOARD ---------- */
+function renderDashboard(){
+  const owners = [...new Set(data.projects.map(p=>p.owner).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'sk'));
+  const upd = data.meta.updatedAt ? new Date(data.meta.updatedAt) : null;
+  $('#app').innerHTML = `
+  <header class="top">
+    <div class="wrap">
+      <div class="logo" aria-label="OKIN Facility">${LOGO}</div>
+      <div class="top-title">
+        <h1>${esc(data.meta.title || 'Prehľad projektov')}</h1>
+        <p>${esc(data.meta.subtitle || '')}</p>
+      </div>
+      <div class="top-meta">${upd ? `Stav k<strong>${upd.toLocaleDateString('sk-SK',{day:'numeric',month:'long',year:'numeric'})}, ${upd.toLocaleTimeString('sk-SK',{hour:'2-digit',minute:'2-digit'})}</strong>` : ''}</div>
+      <div class="top-actions"><button class="btn btn-ghost-light btn-sm" id="print">Tlačiť / PDF</button></div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="kpis" id="kpis">${renderKPIs()}</div>
+
+    <div class="card filters section no-print" style="margin-top:24px">
+      <input type="search" class="field" id="f-q" placeholder="Hľadať projekt, klienta, zodpovedného…" value="${esc(filters.q)}" aria-label="Hľadať">
+      <select class="field" id="f-status" aria-label="Stav">
+        <option value="active">Aktívne projekty</option>
+        <option value="all">Všetky projekty</option>
+        ${Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}
+      </select>
+      <select class="field" id="f-health" aria-label="Zdravie">
+        <option value="">Každé zdravie</option>
+        ${Object.entries(HEALTH).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}
+      </select>
+      <select class="field" id="f-owner" aria-label="Zodpovedný">
+        <option value="">Všetci zodpovední</option>
+        ${owners.map(o=>`<option>${esc(o)}</option>`).join('')}
+      </select>
+    </div>
+
+    <div id="dash-body"></div>
+  </main>
+  <footer><div class="wrap"><span>OKIN FACILITY · interný prehľad projektov</span><a href="#admin" class="no-print">Správa projektov</a></div></footer>`;
+  if(!ONLINE && !data.projects.length) $('#kpis').insertAdjacentHTML('beforebegin', `<div class="card note info no-print" style="margin-bottom:16px"><p><b>Lokálny režim.</b> Súbor je otvorený priamo z disku, bez napojenia na web. Projekty načítate v <a href="#admin">Správe projektov</a> cez „Importovať JSON“.</p></div>`);
+  $('#f-status').value = filters.status; $('#f-health').value = filters.health; $('#f-owner').value = filters.owner;
+  $('#f-q').addEventListener('input', e=>{ filters.q=e.target.value; renderDashBody(); });
+  $('#f-status').addEventListener('change', e=>{ filters.status=e.target.value; renderDashBody(); });
+  $('#f-health').addEventListener('change', e=>{ filters.health=e.target.value; renderDashBody(); });
+  $('#f-owner').addEventListener('change', e=>{ filters.owner=e.target.value; renderDashBody(); });
+  $('#print').addEventListener('click', ()=>window.print());
+  renderDashBody();
+}
+
+function renderKPIs(){
+  const all = data.projects, act = all.filter(active);
+  const n = k => act.filter(p=>p.health===k).length;
+  const ok=n('ok'), risk=n('risk'), crit=n('crit'), tot=act.length||1;
+  const avg = act.length ? Math.round(act.reduce((s,p)=>s+pct(p.progress),0)/act.length) : 0;
+  const budget = act.reduce((s,p)=>s+(Number(p.budget)||0),0), spent = act.reduce((s,p)=>s+(Number(p.spent)||0),0);
+  const share = budget ? Math.round(spent/budget*100) : 0;
+  let soon=0, late=0;
+  act.forEach(p=>{
+    const dates = (p.milestones||[]).filter(m=>!m.done && m.date).map(m=>m.date);
+    if(p.deadline) dates.push(p.deadline);
+    dates.forEach(d=>{ const x=daysTo(d); if(x<0) late++; else if(x<=30) soon++; });
+  });
+  return `
+    <div class="card kpi"><div class="kpi-label">Aktívne projekty</div><div class="kpi-value">${act.length}</div>
+      <div class="kpi-sub">${act.filter(p=>p.status==='run').length} prebieha · ${act.filter(p=>p.status==='plan').length} plán · ${act.filter(p=>p.status==='hold').length} pozastavené</div></div>
+    <div class="card kpi"><div class="kpi-label">Zdravie portfólia</div>
+      <div class="seg" role="img" aria-label="V poriadku ${ok}, riziko ${risk}, kritické ${crit}">
+        ${ok?`<span class="h-ok" style="width:${ok/tot*100}%"></span>`:''}${risk?`<span class="h-risk" style="width:${risk/tot*100}%"></span>`:''}${crit?`<span class="h-crit" style="width:${crit/tot*100}%"></span>`:''}
+      </div>
+      <div class="legend"><span><i class="dot h-ok"></i>${ok}</span><span><i class="dot h-risk"></i>${risk}</span><span><i class="dot h-crit"></i>${crit}</span></div></div>
+    <div class="card kpi"><div class="kpi-label">Priemerné plnenie</div><div class="kpi-value">${avg}<small>%</small></div>
+      <div class="kpi-sub">ukončené projekty: ${all.length-act.length}</div></div>
+    <div class="card kpi"><div class="kpi-label">Čerpanie rozpočtu</div><div class="kpi-value">${share}<small>%</small></div>
+      <div class="kpi-sub">${fmtEur(spent)} z ${fmtEur(budget)}</div></div>
+    <div class="card kpi"><div class="kpi-label">Termíny do 30 dní</div><div class="kpi-value">${soon}</div>
+      <div class="kpi-sub">${late ? `<span class="bad">${late} po termíne</span>` : 'nič po termíne'}</div></div>`;
+}
+
+function filtered(){
+  const q = filters.q.trim().toLowerCase();
+  return data.projects.filter(p=>{
+    if(filters.status==='active' && !active(p)) return false;
+    if(!['active','all',''].includes(filters.status) && p.status!==filters.status) return false;
+    if(filters.owner && p.owner!==filters.owner) return false;
+    if(filters.health && p.health!==filters.health) return false;
+    if(q && !`${p.name} ${p.code} ${p.owner} ${p.client}`.toLowerCase().includes(q)) return false;
+    return true;
+  }).sort((a,b)=>
+    (active(a)?0:1)-(active(b)?0:1) ||
+    (HEALTH_ORDER[a.health]??3)-(HEALTH_ORDER[b.health]??3) ||
+    String(a.deadline||'9').localeCompare(String(b.deadline||'9')));
+}
+
+function renderDashBody(){
+  const list = filtered();
+  const attn = list.filter(p=>active(p) && (p.health!=='ok' || isOverdue(p)));
+  $('#dash-body').innerHTML = `
+    ${attn.length ? `
+    <section class="section">
+      <div class="section-head"><h2>Vyžaduje pozornosť</h2><span class="hint">projekty v riziku, kritické alebo po termíne</span></div>
+      <div class="attn">${attn.map(p=>`
+        <article class="card attn-card ${p.health==='crit'?'crit':''}" data-open="${esc(p.id)}" tabindex="0">
+          <h3>${esc(p.name)}</h3>
+          <div class="meta">${healthChip(p.health)}<span>${esc(p.owner||'')}</span>${p.deadline?`<span>termín ${fmtD(p.deadline)} ${dueText(p.deadline)}</span>`:''}</div>
+          ${p.risks ? `<p><b>Riziko:</b> ${esc(p.risks)}</p>` : ''}
+          ${p.nextSteps ? `<p><b>Ďalší krok:</b> ${esc(p.nextSteps)}</p>` : ''}
+        </article>`).join('')}
+      </div>
+    </section>` : ''}
+
+    <section class="section">
+      <div class="section-head"><h2>Projekty</h2><span class="hint">${list.length} ${list.length===1?'projekt':(list.length>=2&&list.length<=4)?'projekty':'projektov'} · kliknutím otvoríte detail</span></div>
+      <div class="card">${list.length ? `
+        <table class="ptable">
+          <thead><tr><th>Projekt</th><th>Zodpovedný</th><th>Stav</th><th>Zdravie</th><th>Plnenie</th><th>Termín</th><th>Najbližší míľnik</th></tr></thead>
+          <tbody>${list.map(p=>{ const m=nextMilestone(p); return `
+            <tr class="row-click" data-open="${esc(p.id)}" tabindex="0">
+              <td><div class="pname">${esc(p.name)}</div><div class="psub">${esc([p.code,p.client].filter(Boolean).join(' · '))}</div></td>
+              <td data-l="Zodpovedný">${esc(p.owner||'—')}</td>
+              <td data-l="Stav">${statusChip(p.status)}</td>
+              <td data-l="Zdravie">${healthChip(p.health)}</td>
+              <td data-l="Plnenie">${progBar(p.progress)}</td>
+              <td data-l="Termín">${fmtD(p.deadline)}<div class="psub">${dueText(p.deadline, !active(p))}</div></td>
+              <td data-l="Najbližší míľnik">${m ? `${esc(m.name)}<div class="psub">${fmtD(m.date)} ${dueText(m.date)}</div>` : '<span class="psub">—</span>'}</td>
+            </tr>`; }).join('')}
+          </tbody>
+        </table>` : '<div class="empty">Žiadny projekt nezodpovedá filtru.</div>'}
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>Časová os</h2><span class="hint">od začiatku po termín projektu · vyplnená časť = plnenie</span></div>
+      <div class="card">${renderGantt(list)}</div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>Najbližšie míľniky</h2><span class="hint">nesplnené míľniky v nasledujúcich 60 dňoch a po termíne</span></div>
+      <div class="card">${renderMilestones(list)}</div>
+    </section>`;
+  bindOpen($('#dash-body'));
+}
+
+function bindOpen(root){
+  $$('[data-open]', root).forEach(el=>{
+    const open = ()=>openDetail(el.dataset.open);
+    el.addEventListener('click', open);
+    el.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); } });
+  });
+}
+
+function renderGantt(list){
+  const items = list.filter(p=>parseD(p.start) && parseD(p.deadline));
+  if(!items.length) return '<div class="empty">Projekty nemajú vyplnený začiatok a termín.</div>';
+  const s = new Date(Math.min(...items.map(p=>+parseD(p.start)), +TODAY)); s.setDate(1);
+  const e = new Date(Math.max(...items.map(p=>+parseD(p.deadline)), +TODAY)); e.setMonth(e.getMonth()+1, 1);
+  const span = e - s, at = d => (d - s) / span * 100;
+  const months = []; for(let m=new Date(s); m<e; m.setMonth(m.getMonth()+1)) months.push(new Date(m));
+  const step = months.length > 18 ? 3 : months.length > 10 ? 2 : 1;
+  const todayX = at(TODAY);
+  const grid = months.map(m=>`<span class="g-grid" style="left:${at(m)}%"></span>`).join('');
+  const head = months.map((m,i)=>{
+    if(i % step) return '';
+    const lbl = m.toLocaleDateString('sk-SK',{month:'short'}) + ((i===0 || m.getMonth()===0) ? ' ' + m.getFullYear() : '');
+    return `<span class="g-month" style="left:${at(m)}%">${esc(lbl)}</span>`;
+  }).join('');
+  const rows = items.map(p=>{
+    const a = at(parseD(p.start)), b = at(parseD(p.deadline));
+    const cls = p.status==='done' ? 'done' : (p.health||'ok') + (p.status==='plan' ? ' plan' : '');
+    const ms = (p.milestones||[]).filter(m=>parseD(m.date)).map(m=>
+      `<span class="g-ms ${m.done?'done':''}" style="left:${at(parseD(m.date))}%" title="${esc(m.name)} – ${fmtD(m.date)}${m.done?' (splnené)':''}"></span>`).join('');
+    return `<div class="g-row">
+      <div class="g-label" data-open="${esc(p.id)}" title="${esc(p.name)}">${esc(p.name)}</div>
+      <div class="g-track">${grid}
+        <span class="g-bar ${cls}" data-open="${esc(p.id)}" style="left:${a}%;width:${Math.max(b-a,.6)}%" title="${esc(p.name)}: ${fmtD(p.start)} – ${fmtD(p.deadline)}, ${pct(p.progress)} %"><i style="width:${pct(p.progress)}%"></i></span>
+        ${ms}<span class="g-today" style="left:${todayX}%"></span>
+      </div></div>`;
+  }).join('');
+  return `<div class="gantt-scroll"><div class="gantt">
+      <div class="g-row g-head"><div></div><div class="g-track">${head}<span class="g-today-label" style="left:${todayX}%">dnes</span></div></div>
+      ${rows}
+    </div></div>
+    <div class="g-legend">
+      <span><i class="dot h-ok"></i>V poriadku</span><span><i class="dot h-risk"></i>Riziko</span><span><i class="dot h-crit"></i>Kritické</span>
+      <span><i class="ms"></i>Míľnik</span><span style="border-left:2px solid var(--navy);padding-left:6px">Dnes</span>
+    </div>`;
+}
+
+function renderMilestones(list){
+  const rows = [];
+  list.filter(active).forEach(p=>(p.milestones||[]).forEach(m=>{
+    if(m.done || !m.date) return; const d = daysTo(m.date);
+    if(d <= 60) rows.push({p, m, d});
+  }));
+  rows.sort((a,b)=>a.m.date.localeCompare(b.m.date));
+  if(!rows.length) return '<div class="empty">V najbližších 60 dňoch nie sú naplánované žiadne míľniky.</div>';
+  return `<ul class="ms-list">${rows.map(({p,m})=>`
+    <li data-open="${esc(p.id)}" tabindex="0">
+      <span class="ms-date">${fmtD(m.date)}</span>
+      <span>${esc(m.name)}<div class="ms-proj">${esc(p.name)}</div></span>
+      <span>${dueText(m.date)}</span>
+    </li>`).join('')}</ul>`;
+}
+
+/* ---------- DETAIL ---------- */
+function openDetail(id){
+  const p = data.projects.find(x=>x.id===id); if(!p) return;
+  const ms = (p.milestones||[]).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  const ups = (p.updates||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  $('#overlay').innerHTML = `
+  <div class="backdrop" data-close>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-label="${esc(p.name)}">
+      <div class="d-head">
+        <div>
+          <div class="psub">${esc([p.code,p.client].filter(Boolean).join(' · '))}</div>
+          <h2>${esc(p.name)}</h2>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${statusChip(p.status)}${healthChip(p.health)}</div>
+        </div>
+        <button class="x" data-close aria-label="Zavrieť">×</button>
+      </div>
+      <div style="margin-top:18px">${progBar(p.progress)}</div>
+      <div class="facts">
+        <div><span>Zodpovedný</span><strong>${esc(p.owner||'—')}</strong></div>
+        <div><span>Priorita</span><strong>${esc(PRIORITY[p.priority]||'—')}</strong></div>
+        <div><span>Začiatok</span><strong>${fmtD(p.start)}</strong></div>
+        <div><span>Termín</span><strong>${fmtD(p.deadline)} ${dueText(p.deadline, !active(p))}</strong></div>
+        <div><span>Rozpočet</span><strong>${fmtEur(p.budget)}</strong></div>
+        <div><span>Čerpanie</span><strong>${fmtEur(p.spent)}${Number(p.budget)?` (${Math.round((Number(p.spent)||0)/Number(p.budget)*100)} %)`:''}</strong></div>
+      </div>
+      ${p.description ? `<div class="d-block"><h3>Popis</h3><p>${esc(p.description)}</p></div>` : ''}
+      ${p.nextSteps ? `<div class="d-block"><h3>Ďalšie kroky</h3><p>${esc(p.nextSteps)}</p></div>` : ''}
+      ${p.risks ? `<div class="d-block"><h3>Riziká a problémy</h3><p>${esc(p.risks)}</p></div>` : ''}
+      ${ms.length ? `<div class="d-block"><h3>Míľniky</h3><ul class="check-list">${ms.map(m=>`
+        <li><span class="ck ${m.done?'on':''}" aria-label="${m.done?'splnené':'nesplnené'}">${m.done?'✓':''}</span><span>${esc(m.name)}</span><span class="when">${fmtD(m.date)} ${dueText(m.date, m.done)}</span></li>`).join('')}</ul></div>` : ''}
+      ${ups.length ? `<div class="d-block"><h3>Priebeh a aktualizácie</h3><ul class="timeline">${ups.map(u=>`
+        <li><time>${fmtD(u.date)}</time>${esc(u.text)}</li>`).join('')}</ul></div>` : ''}
+      ${p.updated ? `<p class="psub" style="margin-top:28px">Naposledy upravené ${fmtD(p.updated)}</p>` : ''}
+    </aside>
+  </div>`;
+  wireOverlay();
+}
+function wireOverlay(){
+  $$('#overlay [data-close]').forEach(el=>el.addEventListener('click', e=>{ if(e.target===el) closeOverlay(); }));
+  const f = $('#overlay .x, #overlay input, #overlay button'); if(f) f.focus();
+}
+function closeOverlay(){ $('#overlay').innerHTML=''; }
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape' && $('#overlay').innerHTML && !$('#overlay .modal')) closeOverlay();
+  if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='s' && view==='admin'){ e.preventDefault(); save(); }
+});
+
+/* ---------- ADMIN ---------- */
+function changed(){ persistDraft(); render(); }
+
+function renderAdmin(){
+  const draft = readDraft();
+  const dirty = isDirty();
+  $('#app').innerHTML = `
+  <div class="admin-bar">
+    <div class="wrap">
+      <h1><span class="logo">${LOGO}</span>Správa projektov ${dirty ? '<span class="dirty">Neuložené zmeny</span>' : '<span class="saved">všetko uložené</span>'}</h1>
+      <button class="btn btn-primary" id="a-save" title="Cmd/Ctrl + S">${ONLINE ? 'Uložiť' : 'Stiahnuť projekty.json'}</button>
+      <button class="btn btn-ghost-light btn-sm" id="a-back">Zobraziť prehľad</button>
+      ${ONLINE ? '<button class="btn btn-ghost-light btn-sm" id="a-logout">Odhlásiť</button>' : ''}
+    </div>
+  </div>
+  <main class="wrap">
+    ${draft && !dirty ? `<div class="card note warn"><p><b>Našiel sa neuložený koncept</b> z ${new Date(draft.ts).toLocaleString('sk-SK')}. Chcete v úpravách pokračovať?</p>
+      <button class="btn btn-sm btn-dark" id="a-restore">Obnoviť koncept</button><button class="btn btn-sm" id="a-discard">Zahodiť</button></div>` : ''}
+    <div class="card note info" style="margin-top:${draft&&!dirty?'12px':'0'}">
+      <p>${ONLINE
+        ? `Úpravy sa najskôr držia v prehliadači (koncept). Až <b>Uložiť</b> (alebo Cmd/Ctrl+S) ich zapíše do Gistu – riaditeľ ich uvidí po obnovení stránky. Staršie verzie sú v histórii Gistu (<a href="https://gist.github.com/${esc(gistId)}/revisions" target="_blank" rel="noopener">Revisions</a>).`
+        : `<b>Lokálny režim</b> – súbor je otvorený z disku. <b>Stiahnuť projekty.json</b> uloží dáta do súboru, ktorý sa dá na webe importovať.`}</p>
+    </div>
+    ${ONLINE && gistId ? `<div class="card note info" style="margin-top:12px"><p><b>Odkaz pre riaditeľa:</b><br><code id="a-link" style="word-break:break-all">${esc(shareLink())}</code></p>
+      <button class="btn btn-sm" id="a-copy">Kopírovať odkaz</button></div>` : ''}
+
+    <section class="section">
+      <div class="section-head"><h2>Projekty</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-dark btn-sm" id="a-new">+ Nový projekt</button></div></div>
+      <div class="card">${data.projects.length ? `
+        <table class="ptable atable">
+          <thead><tr><th>Projekt</th><th>Stav</th><th>Zdravie</th><th>Plnenie %</th><th>Termín</th><th></th></tr></thead>
+          <tbody>${data.projects.map(p=>`
+            <tr data-id="${esc(p.id)}">
+              <td><div class="pname">${esc(p.name||'(bez názvu)')}</div><div class="psub">${esc([p.code,p.owner].filter(Boolean).join(' · '))}${p.updated?` · upravené ${fmtD(p.updated)}`:''}</div></td>
+              <td data-l="Stav"><select class="field" data-k="status">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${p.status===k?'selected':''}>${v}</option>`).join('')}</select></td>
+              <td data-l="Zdravie"><select class="field" data-k="health">${Object.entries(HEALTH).map(([k,v])=>`<option value="${k}" ${p.health===k?'selected':''}>${v}</option>`).join('')}</select></td>
+              <td data-l="Plnenie %"><input class="field num" type="number" min="0" max="100" step="5" data-k="progress" value="${pct(p.progress)}"></td>
+              <td data-l="Termín"><input class="field" type="date" data-k="deadline" value="${esc(p.deadline||'')}"></td>
+              <td><div class="actions">
+                <button class="btn btn-sm" data-act="edit">Upraviť</button>
+                <button class="btn btn-sm" data-act="up" aria-label="Posunúť vyššie" title="Posunúť vyššie">↑</button>
+                <button class="btn btn-sm btn-danger" data-act="del">Zmazať</button>
+              </div></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>` : '<div class="empty">Zatiaľ tu nie sú žiadne projekty.</div>'}
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>Nastavenia dashboardu</h2></div>
+      <div class="card pad form-grid">
+        <label class="lbl">Nadpis<input class="field" id="s-title" value="${esc(data.meta.title||'')}"></label>
+        <label class="lbl">Podnadpis<input class="field" id="s-sub" value="${esc(data.meta.subtitle||'')}"></label>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>Záloha dát</h2><span class="hint">JSON export / import – napr. na prenos medzi verziami súboru</span></div>
+      <div class="card pad" style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-sm" id="a-export">Exportovať JSON</button>
+        <label class="btn btn-sm">Importovať JSON<input type="file" accept="application/json,.json" id="a-import" hidden></label>
+      </div>
+    </section>
+  </main>`;
+
+  $('#a-save').addEventListener('click', save);
+  $('#a-back').addEventListener('click', ()=>{ location.hash=''; });
+  if($('#a-copy')) $('#a-copy').addEventListener('click', async ()=>{
+    try{ await navigator.clipboard.writeText(shareLink()); toast('Odkaz skopírovaný.'); }
+    catch(e){ const r=document.createRange(); r.selectNodeContents($('#a-link')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Označené – skopírujte Cmd/Ctrl+C.'); }
+  });
+  if($('#a-logout')) $('#a-logout').addEventListener('click', ()=>{
+    if(isDirty() && !confirm('Máte neuložené zmeny. Ostanú v prehliadači ako koncept. Odhlásiť?')) return;
+    signOut(); location.hash='';
+  });
+  if($('#a-restore')) $('#a-restore').addEventListener('click', ()=>{ data = draft.data; render(); toast('Koncept obnovený – nezabudnite uložiť.'); });
+  if($('#a-discard')) $('#a-discard').addEventListener('click', ()=>{ dropDraft(); render(); });
+  $('#a-new').addEventListener('click', ()=>openEditor(null));
+  $('#s-title').addEventListener('change', e=>{ data.meta.title=e.target.value.trim(); changed(); });
+  $('#s-sub').addEventListener('change', e=>{ data.meta.subtitle=e.target.value.trim(); changed(); });
+  $('#a-export').addEventListener('click', ()=>download(JSON.stringify(data,null,2), 'projekty-'+isoToday()+'.json', 'application/json'));
+  $('#a-import').addEventListener('change', async e=>{
+    const f = e.target.files[0]; if(!f) return;
+    try{
+      const d = JSON.parse(await f.text());
+      if(!d || !Array.isArray(d.projects)) throw new Error('chýba pole projects');
+      if(!confirm(`Nahradiť aktuálne dáta ${d.projects.length} projektmi zo súboru ${f.name}?`)) return;
+      d.meta = d.meta || {}; data = d; changed(); toast('Dáta importované – nezabudnite uložiť.');
+    }catch(err){ alert('Súbor sa nepodarilo načítať: ' + err.message); }
+  });
+
+  $$('tr[data-id]').forEach(tr=>{
+    const p = data.projects.find(x=>x.id===tr.dataset.id);
+    $$('[data-k]', tr).forEach(inp=>inp.addEventListener('change', ()=>{
+      const k = inp.dataset.k;
+      p[k] = k==='progress' ? pct(inp.value) : inp.value;
+      if(k==='status' && inp.value==='done') p.progress = 100;
+      p.updated = isoToday(); changed();
+    }));
+    tr.querySelector('[data-act=edit]').addEventListener('click', ()=>openEditor(p.id));
+    tr.querySelector('[data-act=up]').addEventListener('click', ()=>{
+      const i = data.projects.indexOf(p); if(i>0){ data.projects.splice(i,1); data.projects.splice(i-1,0,p); changed(); }
+    });
+    tr.querySelector('[data-act=del]').addEventListener('click', ()=>{
+      if(confirm(`Zmazať projekt „${p.name}“? Zmena sa prejaví v súbore až po uložení.`)){
+        data.projects = data.projects.filter(x=>x!==p); changed();
+      }
+    });
+  });
+}
+
+/* ---------- editor projektu ---------- */
+function openEditor(id){
+  const orig = id ? data.projects.find(x=>x.id===id) : null;
+  const p = orig ? clone(orig) : {id:uid(), code:'', name:'', client:'', owner:'', priority:'mid', status:'plan', health:'ok', progress:0,
+    start:isoToday(), deadline:'', budget:'', spent:'', description:'', nextSteps:'', risks:'', milestones:[], updates:[]};
+  p.milestones = p.milestones || []; p.updates = p.updates || [];
+  const owners = [...new Set(data.projects.map(x=>x.owner).filter(Boolean))];
+  const opt = (obj, cur) => Object.entries(obj).map(([k,v])=>`<option value="${k}" ${cur===k?'selected':''}>${v}</option>`).join('');
+
+  $('#overlay').innerHTML = `
+  <div class="backdrop modal-wrap">
+    <form class="modal" role="dialog" aria-modal="true" aria-label="Úprava projektu" novalidate>
+      <div class="d-head"><h2>${orig ? 'Upraviť projekt' : 'Nový projekt'}</h2><button type="button" class="x" data-cancel aria-label="Zavrieť">×</button></div>
+      <div class="form-grid" style="margin-top:20px">
+        <label class="lbl full">Názov projektu *<input class="field" name="name" required value="${esc(p.name)}"></label>
+        <label class="lbl">Kód<input class="field" name="code" value="${esc(p.code)}" placeholder="napr. PRJ-08"></label>
+        <label class="lbl">Klient / objekt / oddelenie<input class="field" name="client" value="${esc(p.client)}"></label>
+        <label class="lbl">Zodpovedný (projektový manažér)<input class="field" name="owner" list="owners" value="${esc(p.owner)}"></label>
+        <label class="lbl">Priorita<select class="field" name="priority">${opt(PRIORITY,p.priority)}</select></label>
+        <label class="lbl">Stav<select class="field" name="status">${opt(STATUS,p.status)}</select></label>
+        <label class="lbl">Zdravie<select class="field" name="health">${opt(HEALTH,p.health)}</select></label>
+        <label class="lbl">Plnenie (%)<input class="field" type="number" min="0" max="100" step="5" name="progress" value="${pct(p.progress)}"></label>
+        <span></span>
+        <label class="lbl">Začiatok<input class="field" type="date" name="start" value="${esc(p.start||'')}"></label>
+        <label class="lbl">Termín ukončenia<input class="field" type="date" name="deadline" value="${esc(p.deadline||'')}"></label>
+        <label class="lbl">Rozpočet (€)<input class="field" type="number" min="0" step="100" name="budget" value="${esc(p.budget)}"></label>
+        <label class="lbl">Vyčerpané (€)<input class="field" type="number" min="0" step="100" name="spent" value="${esc(p.spent)}"></label>
+        <label class="lbl full">Popis<textarea class="field" name="description">${esc(p.description)}</textarea></label>
+        <label class="lbl full">Ďalšie kroky<textarea class="field" name="nextSteps">${esc(p.nextSteps)}</textarea></label>
+        <label class="lbl full">Riziká a problémy<textarea class="field" name="risks">${esc(p.risks)}</textarea></label>
+      </div>
+      <datalist id="owners">${owners.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>
+
+      <div class="subhead">Míľniky</div>
+      <div id="ms-rows"></div>
+      <button type="button" class="btn btn-sm" id="ms-add">+ Pridať míľnik</button>
+
+      <div class="subhead">Priebeh a aktualizácie <span class="psub" style="font-weight:400">– zobrazujú sa riaditeľovi v detaile projektu</span></div>
+      <div class="upd-edit"><input class="field" type="date" id="u-date" value="${isoToday()}" aria-label="Dátum"><textarea class="field" id="u-text" placeholder="Čo sa v projekte zmenilo…" style="min-height:44px"></textarea><button type="button" class="btn btn-sm btn-dark" id="u-add">Pridať</button></div>
+      <div id="upd-rows"></div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn" data-cancel>Zrušiť</button>
+        <button type="submit" class="btn btn-primary">${orig ? 'Použiť zmeny' : 'Pridať projekt'}</button>
+      </div>
+    </form>
+  </div>`;
+
+  const form = $('#overlay form');
+  const drawMs = ()=>{
+    $('#ms-rows').innerHTML = p.milestones.map((m,i)=>`
+      <div class="ms-edit" data-i="${i}">
+        <input class="field" data-mk="name" value="${esc(m.name)}" placeholder="Názov míľnika" aria-label="Názov míľnika">
+        <input class="field" type="date" data-mk="date" value="${esc(m.date||'')}" aria-label="Dátum">
+        <label><input type="checkbox" data-mk="done" ${m.done?'checked':''}> splnené</label>
+        <button type="button" class="btn btn-sm btn-danger" data-mdel aria-label="Odstrániť míľnik">×</button>
+      </div>`).join('');
+    $$('#ms-rows .ms-edit').forEach(row=>{
+      const m = p.milestones[+row.dataset.i];
+      $$('[data-mk]', row).forEach(inp=>inp.addEventListener('input', ()=>{ m[inp.dataset.mk] = inp.type==='checkbox' ? inp.checked : inp.value; }));
+      row.querySelector('[data-mdel]').addEventListener('click', ()=>{ p.milestones.splice(+row.dataset.i,1); drawMs(); });
+    });
+  };
+  const drawUpd = ()=>{
+    p.updates.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    $('#upd-rows').innerHTML = p.updates.map((u,i)=>`
+      <div class="upd-edit" data-i="${i}">
+        <input class="field" type="date" data-uk="date" value="${esc(u.date||'')}" aria-label="Dátum">
+        <textarea class="field" data-uk="text" style="min-height:44px" aria-label="Text aktualizácie">${esc(u.text)}</textarea>
+        <button type="button" class="btn btn-sm btn-danger" data-udel aria-label="Odstrániť záznam">×</button>
+      </div>`).join('');
+    $$('#upd-rows .upd-edit').forEach(row=>{
+      const u = p.updates[+row.dataset.i];
+      $$('[data-uk]', row).forEach(inp=>inp.addEventListener('input', ()=>{ u[inp.dataset.uk] = inp.value; }));
+      row.querySelector('[data-udel]').addEventListener('click', ()=>{ p.updates.splice(+row.dataset.i,1); drawUpd(); });
+    });
+  };
+  drawMs(); drawUpd();
+  $('#ms-add').addEventListener('click', ()=>{ p.milestones.push({name:'', date:'', done:false}); drawMs(); $('#ms-rows .ms-edit:last-child input').focus(); });
+  $('#u-add').addEventListener('click', ()=>{
+    const t = $('#u-text').value.trim(); if(!t) return $('#u-text').focus();
+    p.updates.push({date:$('#u-date').value || isoToday(), text:t}); $('#u-text').value=''; drawUpd();
+  });
+  $$('[data-cancel]', form).forEach(b=>b.addEventListener('click', closeOverlay));
+  form.addEventListener('submit', e=>{
+    e.preventDefault();
+    const fd = new FormData(form);
+    const name = String(fd.get('name')||'').trim();
+    if(!name){ form.elements.name.focus(); toast('Vyplňte názov projektu.'); return; }
+    ['code','client','owner','priority','status','health','start','deadline','description','nextSteps','risks'].forEach(k=>p[k] = String(fd.get(k)||'').trim());
+    p.name = name; p.progress = pct(fd.get('progress'));
+    p.budget = fd.get('budget')==='' ? '' : Number(fd.get('budget'));
+    p.spent  = fd.get('spent')===''  ? '' : Number(fd.get('spent'));
+    if(p.status==='done') p.progress = 100;
+    const pendingUpd = $('#u-text').value.trim();
+    if(pendingUpd) p.updates.push({date:$('#u-date').value || isoToday(), text:pendingUpd});
+    p.milestones = p.milestones.filter(m=>m.name.trim() || m.date);
+    p.updated = isoToday();
+    if(orig) Object.assign(orig, p); else data.projects.push(p);
+    closeOverlay(); changed(); toast(orig ? 'Zmeny použité – nezabudnite uložiť do súboru.' : 'Projekt pridaný – nezabudnite uložiť do súboru.');
+  });
+  form.elements.name.focus();
+}
+
+/* ======================= štart ======================= */
+window.addEventListener('hashchange', ()=>{
+  if(/(^|[#&])(code|state|error)=/.test(location.hash)) return;   // návrat z prihlásenia Microsoft
+  view = viewFromHash(); closeOverlay(); render(); window.scrollTo(0,0);
+});
+window.addEventListener('beforeunload', e=>{ if(isDirty()){ e.preventDefault(); e.returnValue=''; } });
+
+function boot(){
+  if(ONLINE && gistId) loadRemote(); else render();
+}
+boot();
+})();
+</script>
+</body>
+</html>
