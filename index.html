@@ -160,7 +160,7 @@ select.field{padding-right:28px}
 /* ---------- drawer / modal ---------- */
 #overlay:empty{display:none}
 .backdrop{position:fixed;inset:0;background:rgba(5,5,69,.45);z-index:50;display:flex;justify-content:flex-end}
-.drawer{background:var(--white);width:min(800px,100%);height:100%;overflow-y:auto;padding:28px 32px 40px}
+.drawer{background:var(--white);width:min(620px,100%);height:100%;overflow-y:auto;padding:28px 32px 40px}
 .modal-wrap{justify-content:center;align-items:flex-start;overflow-y:auto;padding:32px 16px}
 .modal{background:var(--white);width:min(860px,100%);border-radius:var(--radius);padding:28px 32px}
 .d-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
@@ -218,7 +218,17 @@ textarea.field{min-height:80px;resize:vertical}
 .o-lost,.o-cancel{color:var(--muted)}
 .of-src{font-size:12px;color:var(--muted);margin-top:8px}
 .of-late,.of-table .of-late{color:var(--red)}
-.of-scroll{overflow-x:auto}
+.of-scroll{overflow:auto;max-height:380px;border:1px solid var(--line);border-radius:8px}
+.of-scroll .of-table th{position:sticky;top:0;background:var(--white);z-index:1}
+.of-table th:first-child,.of-table td:first-child{padding-left:12px}
+.of-row{cursor:pointer}
+.of-row:hover td,.of-row:focus-visible td{background:var(--grey-100)}
+.of-row:focus-visible{outline:2px solid var(--navy);outline-offset:-2px}
+.of-table .of-go{width:28px;text-align:center;color:var(--muted);font-size:20px;line-height:1;padding-right:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pop-wrap{z-index:60;justify-content:center;align-items:center;padding:16px}
+.pop{background:var(--white);width:min(520px,100%);max-height:calc(100vh - 32px);overflow-y:auto;border-radius:var(--radius);padding:24px 28px;box-shadow:0 20px 50px rgba(5,5,69,.3)}
+.pop .facts{margin:18px 0 0;border-bottom:0;padding-bottom:0}
 .of-table td.dt{white-space:nowrap}
 .ms-edit label{display:flex;gap:6px;align-items:center;font-size:13px;white-space:nowrap}
 .upd-edit{display:grid;grid-template-columns:150px 1fr auto;gap:8px;align-items:start;margin-bottom:8px}
@@ -249,7 +259,12 @@ footer a{color:var(--muted)}
   .drawer,.modal{padding:22px 18px}
   .ms-edit{grid-template-columns:1fr 1fr}
   .of-edit{grid-template-columns:1fr 1fr}
-  .of-table th:nth-child(2),.of-table td:nth-child(2),.of-table .of-start{display:none}
+  .of-scroll{max-height:60vh}
+  .of-table .of-go,.of-table th:nth-child(3),.of-table td:nth-child(3){display:none}
+  .of-table .chip{white-space:normal;line-height:1.25}
+  .of-table td,.of-table th{font-size:12.5px}
+  .pop{padding:20px 18px}
+  .pop .facts{grid-template-columns:1fr 1fr}
   .upd-edit{grid-template-columns:1fr}
   .ms-list li{grid-template-columns:1fr auto}
   .ms-list li .ms-date{grid-column:1/-1}
@@ -843,24 +858,68 @@ function openDetail(id){
       ${p.updated ? `<p class="psub" style="margin-top:28px">Naposledy upravené ${fmtD(p.updated)}</p>` : ''}
     </aside>
   </div>`;
-  wireOverlay();
+  wireOverlay(); wireOffers();
 }
+const offerLate = o => (o.stage==='sent' || o.stage==='lead') && o.closing && daysTo(o.closing) < 0;
+const monthsTxt = n => n + ' ' + (n===1 ? 'mesiac' : (n>=2 && n<=4) ? 'mesiace' : 'mesiacov');
+let offerRows = [];
 function renderOffers(p){
   const st = offerStats(p), src = offersFor(p);
   const upd = src.updated ? (String(src.updated).length > 10 ? new Date(src.updated).toLocaleString('sk-SK',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}) : fmtD(src.updated)) : '';
-  const rows = src.list.slice().sort((a,b)=>(OFFER_ORDER[a.stage]??9)-(OFFER_ORDER[b.stage]??9) || String(b.sent||'').localeCompare(String(a.sent||'')));
-  const hasClose = rows.some(o=>o.closing), hasStart = rows.some(o=>o.start||o.months);
-  const isOpen = o => o.stage==='sent' || o.stage==='lead';
-  const late = o => isOpen(o) && o.closing && daysTo(o.closing) < 0;
-  const nLate = rows.filter(late).length;
-  const mes = n => n===1 ? 'mesiac' : (n>=2 && n<=4) ? 'mesiace' : 'mesiacov';
-  return `<div class="d-block"><h3>Cenové ponuky</h3>
+  // od najnovšej po najstaršiu podľa dátumu odoslania; ponuky bez dátumu odoslania na konci (podľa plánovaného uzavretia)
+  const rows = offerRows = src.list.slice().sort((a,b)=>
+    (a.sent?0:1)-(b.sent?0:1) || String(b.sent||'').localeCompare(String(a.sent||'')) || String(b.closing||'').localeCompare(String(a.closing||'')));
+  const nLate = rows.filter(offerLate).length;
+  return `<div class="d-block"><h3>Cenové ponuky <span class="psub" style="font-weight:400;text-transform:none;letter-spacing:0">(${rows.length})</span></h3>
     <div class="of-sum"><span>Odoslané: <b>${st.sent}</b></span><span>Čaká na odpoveď: <b>${st.open}</b></span><span>Prijaté: <b>${st.won}</b></span>${st.value?`<span>Hodnota odoslaných: <b>${fmtEur(st.value)}</b></span>`:''}${nLate?`<span class="of-late">Po plánovanom uzavretí: <b>${nLate}</b></span>`:''}</div>
-    <div class="of-scroll"><table class="of-table"><thead><tr><th>Klient</th><th>Obchod</th><th>Odoslaná</th>${hasClose?'<th>Uzavretie do</th>':''}${hasStart?'<th class="of-start">Začiatok služby</th>':''}<th class="num">Suma</th><th>Stav</th></tr></thead><tbody>
-    ${rows.map(o=>`<tr><td>${esc(o.client||'—')}${o.note?`<div class="psub">${esc(o.note)}</div>`:''}</td><td>${esc(o.deal||'')}${o.owner?`<div class="psub">vedie ${esc(o.owner)}</div>`:''}</td><td class="dt">${o.sent?fmtD(o.sent):'—'}</td>${hasClose?`<td class="dt">${o.closing?fmtD(o.closing):'—'}${late(o)?'<div class="psub of-late">po termíne</div>':''}</td>`:''}${hasStart?`<td class="of-start dt">${o.start?fmtD(o.start):'—'}${o.months?`<div class="psub">na ${o.months} ${mes(o.months)}</div>`:''}</td>`:''}<td class="num">${o.amount!==''&&o.amount!=null?fmtEur(o.amount):'—'}</td><td><span class="chip o-${esc(o.stage)}">${esc(OFFER_STAGE[o.stage]||o.stage||'—')}</span>${o.zohoStage?`<div class="psub">${esc(o.zohoStage)}</div>`:''}</td></tr>`).join('')}
+    <div class="of-scroll"><table class="of-table"><thead><tr><th>Klient / obchod</th><th>Odoslaná</th><th class="num">Suma</th><th>Stav</th><th class="of-go"><span class="sr">Detail</span></th></tr></thead><tbody>
+    ${rows.map((o,i)=>`<tr class="of-row" data-of="${i}" tabindex="0" role="button" aria-label="Detail ponuky: ${esc(o.client||'')} – ${esc(o.deal||'')}"><td>${esc(o.client||'—')}<div class="psub">${esc(o.deal||'')}</div></td><td class="dt">${o.sent?fmtD(o.sent):'—'}</td><td class="num">${o.amount!==''&&o.amount!=null?fmtEur(o.amount):'—'}</td><td><span class="chip o-${esc(o.stage)}">${esc(OFFER_STAGE[o.stage]||o.stage||'—')}</span>${offerLate(o)?'<div class="psub of-late">po termíne uzavretia</div>':''}</td><td class="of-go" aria-hidden="true">›</td></tr>`).join('')}
     </tbody></table></div>
-    ${src.source ? `<div class="of-src">Zdroj: ${esc(src.source)}${upd?`, stav k ${upd}`:''}</div>` : ''}
+    <div class="of-src">Kliknite na ponuku pre detail.${src.source ? ` Zdroj: ${esc(src.source)}${upd?`, stav k ${upd}`:''}` : ''}</div>
   </div>`;
+}
+function openOffer(i, from){
+  const o = offerRows[i]; if(!o) return;
+  closeOffer();
+  const late = offerLate(o), d = o.closing ? daysTo(o.closing) : null;
+  const closeTxt = !o.closing ? '—' : fmtD(o.closing) + (late ? ` <span class="of-late">· ${-d} ${dni(-d)} po termíne</span>` : (o.stage==='sent'||o.stage==='lead') && d!==null && d>=0 ? ` <span class="psub">· o ${d} ${dni(d)}</span>` : '');
+  const box = document.createElement('div');
+  box.className = 'backdrop pop-wrap'; box.id = 'offer-pop';
+  box.innerHTML = `<section class="pop" role="dialog" aria-modal="true" aria-labelledby="pop-t">
+      <div class="d-head">
+        <div>
+          <div class="psub">${esc(o.client||'—')}</div>
+          <h2 id="pop-t">${esc(o.deal||o.client||'Ponuka')}</h2>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center"><span class="chip o-${esc(o.stage)}">${esc(OFFER_STAGE[o.stage]||o.stage||'—')}</span>${o.zohoStage?`<span class="psub">Zoho: ${esc(o.zohoStage)}</span>`:''}</div>
+        </div>
+        <button class="x" data-pop-close aria-label="Zavrieť detail ponuky">×</button>
+      </div>
+      <div class="facts">
+        <div><span>Suma</span><strong>${o.amount!==''&&o.amount!=null?fmtEur(o.amount):'—'}</strong></div>
+        <div><span>Vedie</span><strong>${esc(o.owner||'—')}</strong></div>
+        <div><span>Ponuka odoslaná</span><strong>${o.sent?fmtD(o.sent):'—'}</strong></div>
+        <div><span>Plánované uzavretie</span><strong>${closeTxt}</strong></div>
+        <div><span>Začiatok služby</span><strong>${o.start?fmtD(o.start):'—'}</strong></div>
+        <div><span>Dĺžka zmluvy</span><strong>${o.months?monthsTxt(o.months):'—'}</strong></div>
+      </div>
+      ${o.note?`<div class="d-block"><h3>Poznámka</h3><p>${esc(o.note)}</p></div>`:''}
+    </section>`;
+  $('#overlay').appendChild(box);
+  box.addEventListener('click', e=>{ if(e.target===box || e.target.closest('[data-pop-close]')) closeOffer(); });
+  box._from = from || null;
+  $('[data-pop-close]', box).focus();
+}
+function closeOffer(){
+  const b = $('#offer-pop'); if(!b) return false;
+  const from = b._from; b.parentNode.removeChild(b);
+  if(from && document.contains(from)) from.focus();
+  return true;
+}
+function wireOffers(){
+  $$('#overlay .of-row').forEach(tr=>{
+    tr.addEventListener('click', ()=>openOffer(+tr.dataset.of, tr));
+    tr.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openOffer(+tr.dataset.of, tr); } });
+  });
 }
 function wireOverlay(){
   $$('#overlay [data-close]').forEach(el=>el.addEventListener('click', e=>{ if(e.target===el) closeOverlay(); }));
@@ -868,6 +927,7 @@ function wireOverlay(){
 }
 function closeOverlay(){ $('#overlay').innerHTML=''; }
 document.addEventListener('keydown', e=>{
+  if(e.key==='Escape' && closeOffer()) return;
   if(e.key==='Escape' && $('#overlay').innerHTML && !$('#overlay .modal')) closeOverlay();
   if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='s' && view==='admin'){ e.preventDefault(); save(); }
 });
