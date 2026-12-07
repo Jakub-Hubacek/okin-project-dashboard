@@ -160,7 +160,7 @@ select.field{padding-right:28px}
 /* ---------- drawer / modal ---------- */
 #overlay:empty{display:none}
 .backdrop{position:fixed;inset:0;background:rgba(5,5,69,.45);z-index:50;display:flex;justify-content:flex-end}
-.drawer{background:var(--white);width:min(620px,100%);height:100%;overflow-y:auto;padding:28px 32px 40px}
+.drawer{background:var(--white);width:min(800px,100%);height:100%;overflow-y:auto;padding:28px 32px 40px}
 .modal-wrap{justify-content:center;align-items:flex-start;overflow-y:auto;padding:32px 16px}
 .modal{background:var(--white);width:min(860px,100%);border-radius:var(--radius);padding:28px 32px}
 .d-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
@@ -204,6 +204,22 @@ textarea.field{min-height:80px;resize:vertical}
 .atable .num{width:76px}
 .actions{display:flex;gap:6px;justify-content:flex-end}
 .ms-edit{display:grid;grid-template-columns:1fr 160px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.of-edit{display:grid;grid-template-columns:1.2fr 1.2fr 140px 110px 170px auto;gap:8px;align-items:center;margin-bottom:8px}
+.of-sum{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;margin:2px 0 10px}
+.of-sum b{font-weight:600}
+.of-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.of-table th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:500;padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}
+.of-table td{padding:8px 8px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.of-table td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.of-table th.num{text-align:right}
+.o-lead{background:transparent;border:1px solid var(--line-strong)}
+.o-sent{background:var(--green)}
+.o-won{background:var(--green-dk);color:var(--white)}
+.o-lost,.o-cancel{color:var(--muted)}
+.of-src{font-size:12px;color:var(--muted);margin-top:8px}
+.of-late,.of-table .of-late{color:var(--red)}
+.of-scroll{overflow-x:auto}
+.of-table td.dt{white-space:nowrap}
 .ms-edit label{display:flex;gap:6px;align-items:center;font-size:13px;white-space:nowrap}
 .upd-edit{display:grid;grid-template-columns:150px 1fr auto;gap:8px;align-items:start;margin-bottom:8px}
 .subhead{font-size:14px;font-weight:600;margin:24px 0 10px;padding-top:18px;border-top:1px solid var(--line)}
@@ -232,6 +248,8 @@ footer a{color:var(--muted)}
   .facts{grid-template-columns:1fr}
   .drawer,.modal{padding:22px 18px}
   .ms-edit{grid-template-columns:1fr 1fr}
+  .of-edit{grid-template-columns:1fr 1fr}
+  .of-table th:nth-child(2),.of-table td:nth-child(2),.of-table .of-start{display:none}
   .upd-edit{grid-template-columns:1fr}
   .ms-list li{grid-template-columns:1fr auto}
   .ms-list li .ms-date{grid-column:1/-1}
@@ -272,6 +290,23 @@ const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 337.91" 
 const STATUS   = {plan:'Plánovaný', run:'Prebieha', hold:'Pozastavený', done:'Ukončený'};
 const HEALTH   = {ok:'V poriadku', risk:'Riziko', crit:'Kritické'};
 const PRIORITY = {high:'Vysoká', mid:'Stredná', low:'Nízka'};
+const OFFER_STAGE = {sent:'Ponuka odoslaná', won:'Prijatá', lost:'Zamietnutá', lead:'Oslovený – bez ponuky', cancel:'Zrušené'};
+const OFFER_ORDER = {sent:0, won:1, lead:2, lost:3, cancel:4};
+function offersFor(p){
+  const svc = (p.zohoService || '').trim();
+  if(svc){
+    const list = zoho && zoho.services ? (zoho.services[svc] || zoho.services[Object.keys(zoho.services).find(k=>k.toLowerCase()===svc.toLowerCase())]) : null;
+    return {list: Array.isArray(list) ? list : [], source: `Zoho CRM – typ služby ${svc} (automaticky)`, updated: zoho ? zoho.updated : '', auto:true, missing: !Array.isArray(list)};
+  }
+  return {list: p.offers || [], source: p.offersSource || '', updated: p.offersUpdated || '', auto:false};
+}
+function offerStats(p){
+  const of = offersFor(p).list;
+  const sent = of.filter(o=>o.stage==='sent'||o.stage==='won'||o.stage==='lost');
+  return {total:of.length, sent:sent.length, won:of.filter(o=>o.stage==='won').length,
+          open:of.filter(o=>o.stage==='sent').length,
+          value:sent.reduce((s,o)=>s+(Number(o.amount)||0),0)};
+}
 const HEALTH_ORDER = {crit:0, risk:1, ok:2};
 const DRAFT_KEY  = 'okin-projekty-draft:' + location.pathname;
 const TODAY = new Date(); TODAY.setHours(0,0,0,0);
@@ -365,7 +400,6 @@ const store = {
 const cleanId = s => String(s||'').trim().replace(/^.*\//,'').replace(/[^a-f0-9]/gi,'');
 let gistId = cleanId(new URLSearchParams(location.search).get('d') || store.get(GIST_KEY));
 let token = store.get(TOKEN_KEY);
-let loadedVersion = '';
 let phase = !ONLINE ? 'ready' : gistId ? 'loading' : 'nolink';   // loading | error | nolink | ready
 let phaseMsg = '';
 function rememberGist(id){
@@ -399,30 +433,39 @@ async function fetchGist(auth){
   if(!r.ok) throw await ghError(r, 'Dáta sa nepodarilo načítať');
   return r.json();
 }
-const gistVersion = g => (g.history && g.history[0] && g.history[0].version) || g.updated_at || '';
-async function gistJSON(g){
-  const f = g.files && g.files[DATA_FILE];
-  if(!f) throw new Error(`V Giste chýba súbor ${DATA_FILE}.`);
-  const txt = f.truncated ? await (await fetch(f.raw_url, {cache:'no-store'})).text() : f.content;
-  return JSON.parse(txt);
+const ZOHO_FILE = 'zoho.json';
+let zoho = null;          // automaticky generované ponuky zo Zoho CRM (súbor zoho.json v tom istom Giste)
+let loadedRaw = null;     // obsah projekty.json pri načítaní – na kontrolu súbežných zmien
+async function gistFile(g, name){
+  const f = g.files && g.files[name];
+  if(!f) return null;
+  return f.truncated ? await (await fetch(f.raw_url, {cache:'no-store'})).text() : f.content;
+}
+function parseZoho(txt){
+  try{ const z = JSON.parse(txt); return z && typeof z.services === 'object' ? z : null; }catch(e){ return null; }
 }
 async function loadRemote(){
   phase = 'loading'; render();
   try{
-    let d;
+    let txt;
     try{
       const g = await fetchGist(!!token);
       if(g.owner && g.owner.login) store.set(OWNER_KEY, g.owner.login, true);
-      d = await gistJSON(g); loadedVersion = gistVersion(g);
+      txt = await gistFile(g, DATA_FILE);
+      if(txt === null) throw new Error(`V Giste chýba súbor ${DATA_FILE}.`);
+      const zt = await gistFile(g, ZOHO_FILE); zoho = zt ? parseZoho(zt) : null;
+      loadedRaw = txt;
     }catch(e){
       const owner = store.get(OWNER_KEY);
       if(!(e.rateLimited && owner)) throw e;
       // záloha pri obmedzení API: verejná „raw“ adresa Gistu (môže byť pár minút stará)
-      const r = await fetch(`${GH_RAW}/${encodeURIComponent(owner)}/${gistId}/raw/${DATA_FILE}?t=${Date.now()}`, {cache:'no-store'});
+      const raw = name => fetch(`${GH_RAW}/${encodeURIComponent(owner)}/${gistId}/raw/${name}?t=${Date.now()}`, {cache:'no-store'});
+      const r = await raw(DATA_FILE);
       if(!r.ok) throw e;
-      d = await r.json(); loadedVersion = '';
+      txt = await r.text(); loadedRaw = null;
+      try{ const zr = await raw(ZOHO_FILE); zoho = zr.ok ? parseZoho(await zr.text()) : null; }catch(_){ zoho = null; }
     }
-    setData(d); phase = 'ready';
+    setData(JSON.parse(txt)); phase = 'ready';
   }catch(e){
     console.error(e); phase = 'error';
     phaseMsg = e instanceof SyntaxError ? 'Dáta v Giste nie sú platný JSON. Obnovte predchádzajúcu verziu v histórii Gistu (Revisions).' : (e.message || 'Dáta sa nepodarilo načítať.');
@@ -451,11 +494,13 @@ async function save(){
   const btn = $('#a-save'); if(btn){ btn.disabled = true; btn.textContent = 'Ukladám…'; }
   try{
     const cur = await fetchGist(true);
-    if(loadedVersion && gistVersion(cur) !== loadedVersion)
+    const curRaw = await gistFile(cur, DATA_FILE);
+    if(loadedRaw !== null && curRaw !== null && curRaw !== loadedRaw)
       throw Object.assign(new Error('Uloženie zrušené – dáta medzitým zmenil niekto iný (alebo iné okno).'), {status:412});
     const r = await ghFetch('/gists/' + gistId, {auth:true, method:'PATCH', body:JSON.stringify({files:{[DATA_FILE]:{content:body}}})});
     if(!r.ok) throw await ghError(r, 'Uloženie zlyhalo');
-    loadedVersion = gistVersion(await r.json());
+    const saved = await r.json(); loadedRaw = await gistFile(saved, DATA_FILE) ?? body;
+    const zt = await gistFile(saved, ZOHO_FILE); if(zt) zoho = parseZoho(zt) || zoho;
     saving = false;
     commitSaved(out); toast('Uložené. Riaditeľ uvidí zmeny po obnovení stránky.');
   }catch(e){
@@ -676,7 +721,7 @@ function renderDashBody(){
           <thead><tr><th>Projekt</th><th>Zodpovedný</th><th>Stav</th><th>Zdravie</th><th>Plnenie</th><th>Termín</th><th>Najbližší míľnik</th></tr></thead>
           <tbody>${list.map(p=>{ const m=nextMilestone(p); return `
             <tr class="row-click" data-open="${esc(p.id)}" tabindex="0">
-              <td><div class="pname">${esc(p.name)}</div><div class="psub">${esc([p.code,p.client].filter(Boolean).join(' · '))}</div></td>
+              <td><div class="pname">${esc(p.name)}</div><div class="psub">${esc([p.code,p.client].filter(Boolean).join(' · '))}</div>${offersFor(p).list.length ? (s=>`<div class="psub">Cenové ponuky: ${s.sent} odoslané${s.won?`, ${s.won} prijaté`:''}${s.value?` · ${fmtEur(s.value)}`:''}</div>`)(offerStats(p)) : ''}</td>
               <td data-l="Zodpovedný">${esc(p.owner||'—')}</td>
               <td data-l="Stav">${statusChip(p.status)}</td>
               <td data-l="Zdravie">${healthChip(p.health)}</td>
@@ -790,6 +835,7 @@ function openDetail(id){
       ${p.description ? `<div class="d-block"><h3>Popis</h3><p>${esc(p.description)}</p></div>` : ''}
       ${p.nextSteps ? `<div class="d-block"><h3>Ďalšie kroky</h3><p>${esc(p.nextSteps)}</p></div>` : ''}
       ${p.risks ? `<div class="d-block"><h3>Riziká a problémy</h3><p>${esc(p.risks)}</p></div>` : ''}
+      ${offersFor(p).list.length ? renderOffers(p) : ''}
       ${ms.length ? `<div class="d-block"><h3>Míľniky</h3><ul class="check-list">${ms.map(m=>`
         <li><span class="ck ${m.done?'on':''}" aria-label="${m.done?'splnené':'nesplnené'}">${m.done?'✓':''}</span><span>${esc(m.name)}</span><span class="when">${fmtD(m.date)} ${dueText(m.date, m.done)}</span></li>`).join('')}</ul></div>` : ''}
       ${ups.length ? `<div class="d-block"><h3>Priebeh a aktualizácie</h3><ul class="timeline">${ups.map(u=>`
@@ -798,6 +844,23 @@ function openDetail(id){
     </aside>
   </div>`;
   wireOverlay();
+}
+function renderOffers(p){
+  const st = offerStats(p), src = offersFor(p);
+  const upd = src.updated ? (String(src.updated).length > 10 ? new Date(src.updated).toLocaleString('sk-SK',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}) : fmtD(src.updated)) : '';
+  const rows = src.list.slice().sort((a,b)=>(OFFER_ORDER[a.stage]??9)-(OFFER_ORDER[b.stage]??9) || String(b.sent||'').localeCompare(String(a.sent||'')));
+  const hasClose = rows.some(o=>o.closing), hasStart = rows.some(o=>o.start||o.months);
+  const isOpen = o => o.stage==='sent' || o.stage==='lead';
+  const late = o => isOpen(o) && o.closing && daysTo(o.closing) < 0;
+  const nLate = rows.filter(late).length;
+  const mes = n => n===1 ? 'mesiac' : (n>=2 && n<=4) ? 'mesiace' : 'mesiacov';
+  return `<div class="d-block"><h3>Cenové ponuky</h3>
+    <div class="of-sum"><span>Odoslané: <b>${st.sent}</b></span><span>Čaká na odpoveď: <b>${st.open}</b></span><span>Prijaté: <b>${st.won}</b></span>${st.value?`<span>Hodnota odoslaných: <b>${fmtEur(st.value)}</b></span>`:''}${nLate?`<span class="of-late">Po plánovanom uzavretí: <b>${nLate}</b></span>`:''}</div>
+    <div class="of-scroll"><table class="of-table"><thead><tr><th>Klient</th><th>Obchod</th><th>Odoslaná</th>${hasClose?'<th>Uzavretie do</th>':''}${hasStart?'<th class="of-start">Začiatok služby</th>':''}<th class="num">Suma</th><th>Stav</th></tr></thead><tbody>
+    ${rows.map(o=>`<tr><td>${esc(o.client||'—')}${o.note?`<div class="psub">${esc(o.note)}</div>`:''}</td><td>${esc(o.deal||'')}${o.owner?`<div class="psub">vedie ${esc(o.owner)}</div>`:''}</td><td class="dt">${o.sent?fmtD(o.sent):'—'}</td>${hasClose?`<td class="dt">${o.closing?fmtD(o.closing):'—'}${late(o)?'<div class="psub of-late">po termíne</div>':''}</td>`:''}${hasStart?`<td class="of-start dt">${o.start?fmtD(o.start):'—'}${o.months?`<div class="psub">na ${o.months} ${mes(o.months)}</div>`:''}</td>`:''}<td class="num">${o.amount!==''&&o.amount!=null?fmtEur(o.amount):'—'}</td><td><span class="chip o-${esc(o.stage)}">${esc(OFFER_STAGE[o.stage]||o.stage||'—')}</span>${o.zohoStage?`<div class="psub">${esc(o.zohoStage)}</div>`:''}</td></tr>`).join('')}
+    </tbody></table></div>
+    ${src.source ? `<div class="of-src">Zdroj: ${esc(src.source)}${upd?`, stav k ${upd}`:''}</div>` : ''}
+  </div>`;
 }
 function wireOverlay(){
   $$('#overlay [data-close]').forEach(el=>el.addEventListener('click', e=>{ if(e.target===el) closeOverlay(); }));
@@ -926,8 +989,8 @@ function renderAdmin(){
 function openEditor(id){
   const orig = id ? data.projects.find(x=>x.id===id) : null;
   const p = orig ? clone(orig) : {id:uid(), code:'', name:'', client:'', owner:'', priority:'mid', status:'plan', health:'ok', progress:0,
-    start:isoToday(), deadline:'', budget:'', spent:'', description:'', nextSteps:'', risks:'', milestones:[], updates:[]};
-  p.milestones = p.milestones || []; p.updates = p.updates || [];
+    start:isoToday(), deadline:'', budget:'', spent:'', description:'', nextSteps:'', risks:'', milestones:[], updates:[], offers:[]};
+  p.milestones = p.milestones || []; p.updates = p.updates || []; p.offers = p.offers || [];
   const owners = [...new Set(data.projects.map(x=>x.owner).filter(Boolean))];
   const opt = (obj, cur) => Object.entries(obj).map(([k,v])=>`<option value="${k}" ${cur===k?'selected':''}>${v}</option>`).join('');
 
@@ -958,6 +1021,21 @@ function openEditor(id){
       <div class="subhead">Míľniky</div>
       <div id="ms-rows"></div>
       <button type="button" class="btn btn-sm" id="ms-add">+ Pridať míľnik</button>
+
+      <div class="subhead">Cenové ponuky <span class="psub" style="font-weight:400">– kde sme poslali ponuku</span></div>
+      <div class="form-grid" style="margin-bottom:12px">
+        <label class="lbl">Napojenie na Zoho – typ služby<input class="field" name="zohoService" list="zoho-svc" value="${esc(p.zohoService||'')}" placeholder="napr. RaaS, SmartCool"></label>
+        <p class="psub" id="zoho-info" style="align-self:end;margin:0 0 10px"></p>
+      </div>
+      <datalist id="zoho-svc">${[...new Set(['RaaS','SmartCool', ...Object.keys((zoho&&zoho.services)||{})])].map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
+      <div id="of-manual">
+      <div id="of-rows"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button type="button" class="btn btn-sm" id="of-add">+ Pridať ponuku</button>
+        <label class="btn btn-sm">Načítať zo súboru (JSON)<input type="file" accept="application/json,.json" id="of-import" hidden></label>
+        <span class="psub" id="of-src">${p.offersSource ? 'Zdroj: ' + esc(p.offersSource) + (p.offersUpdated ? ', stav k ' + fmtD(p.offersUpdated) : '') : ''}</span>
+      </div>
+      </div>
 
       <div class="subhead">Priebeh a aktualizácie <span class="psub" style="font-weight:400">– zobrazujú sa riaditeľovi v detaile projektu</span></div>
       <div class="upd-edit"><input class="field" type="date" id="u-date" value="${isoToday()}" aria-label="Dátum"><textarea class="field" id="u-text" placeholder="Čo sa v projekte zmenilo…" style="min-height:44px"></textarea><button type="button" class="btn btn-sm btn-dark" id="u-add">Pridať</button></div>
@@ -999,7 +1077,47 @@ function openEditor(id){
       row.querySelector('[data-udel]').addEventListener('click', ()=>{ p.updates.splice(+row.dataset.i,1); drawUpd(); });
     });
   };
-  drawMs(); drawUpd();
+  const drawOf = ()=>{
+    $('#of-rows').innerHTML = p.offers.map((o,i)=>`
+      <div class="of-edit" data-i="${i}">
+        <input class="field" data-ok="client" value="${esc(o.client||'')}" placeholder="Klient" aria-label="Klient">
+        <input class="field" data-ok="deal" value="${esc(o.deal||'')}" placeholder="Obchod / objekt" aria-label="Obchod">
+        <input class="field" type="date" data-ok="sent" value="${esc(o.sent||'')}" aria-label="Dátum odoslania">
+        <input class="field" type="number" min="0" step="100" data-ok="amount" value="${esc(o.amount ?? '')}" placeholder="Suma €" aria-label="Suma v eurách">
+        <select class="field" data-ok="stage" aria-label="Stav">${Object.entries(OFFER_STAGE).map(([k,v])=>`<option value="${k}" ${o.stage===k?'selected':''}>${v}</option>`).join('')}</select>
+        <button type="button" class="btn btn-sm btn-danger" data-odel aria-label="Odstrániť ponuku">×</button>
+      </div>`).join('');
+    $$('#of-rows .of-edit').forEach(row=>{
+      const o = p.offers[+row.dataset.i];
+      $$('[data-ok]', row).forEach(inp=>inp.addEventListener('input', ()=>{
+        const k = inp.dataset.ok; o[k] = k==='amount' ? (inp.value==='' ? '' : Number(inp.value)) : inp.value;
+      }));
+      row.querySelector('[data-odel]').addEventListener('click', ()=>{ p.offers.splice(+row.dataset.i,1); drawOf(); });
+    });
+  };
+  drawMs(); drawUpd(); drawOf();
+  const zohoSync = ()=>{
+    const svc = form.elements.zohoService.value.trim();
+    $('#of-manual').hidden = !!svc;
+    if(!svc){ $('#zoho-info').textContent = 'Bez napojenia – ponuky zadávate ručne alebo zo súboru.'; return; }
+    const r = offersFor({zohoService:svc});
+    $('#zoho-info').textContent = r.missing ? `Pre „${svc}“ zatiaľ nie sú v zoho.json žiadne údaje – objavia sa po najbližšej aktualizácii.` : `Ponuky sa načítajú automaticky zo Zoho (${r.list.length} obchodov). Ručné ponuky sa nezobrazujú.`;
+  };
+  form.elements.zohoService.addEventListener('input', zohoSync); zohoSync();
+  $('#of-add').addEventListener('click', ()=>{ p.offers.push({client:'', deal:'', sent:isoToday(), amount:'', stage:'sent'}); drawOf(); $('#of-rows .of-edit:last-child input').focus(); });
+  $('#of-import').addEventListener('change', async e=>{
+    const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+    try{
+      const d = JSON.parse(await f.text());
+      const list = Array.isArray(d) ? d : d.offers;
+      if(!Array.isArray(list)) throw new Error('v súbore chýba zoznam „offers“');
+      if(p.offers.length && !confirm(`Nahradiť ${p.offers.length} existujúcich ponúk ${list.length} ponukami zo súboru?`)) return;
+      p.offers = list.map(o=>({client:String(o.client||''), deal:String(o.deal||''), sent:String(o.sent||''), amount:(o.amount===''||o.amount==null)?'':Number(o.amount), stage:OFFER_STAGE[o.stage]?o.stage:'sent', note:String(o.note||''), closing:o.closing?String(o.closing):undefined, start:o.start?String(o.start):undefined, months:Number(o.months)>0?Number(o.months):undefined, owner:o.owner?String(o.owner):undefined, zohoId:o.zohoId?String(o.zohoId):undefined}));
+      p.offersSource = d.source ? String(d.source) : ''; p.offersUpdated = d.updated ? String(d.updated) : isoToday();
+      $('#of-src').textContent = p.offersSource ? 'Zdroj: ' + p.offersSource + ', stav k ' + fmtD(p.offersUpdated) : '';
+      drawOf(); toast(`Načítaných ${list.length} ponúk – potvrďte „Použiť zmeny“ a uložte.`);
+    }catch(err){ alert('Súbor sa nepodarilo načítať: ' + err.message); }
+  });
   $('#ms-add').addEventListener('click', ()=>{ p.milestones.push({name:'', date:'', done:false}); drawMs(); $('#ms-rows .ms-edit:last-child input').focus(); });
   $('#u-add').addEventListener('click', ()=>{
     const t = $('#u-text').value.trim(); if(!t) return $('#u-text').focus();
@@ -1011,7 +1129,7 @@ function openEditor(id){
     const fd = new FormData(form);
     const name = String(fd.get('name')||'').trim();
     if(!name){ form.elements.name.focus(); toast('Vyplňte názov projektu.'); return; }
-    ['code','client','owner','priority','status','health','start','deadline','description','nextSteps','risks'].forEach(k=>p[k] = String(fd.get(k)||'').trim());
+    ['code','client','owner','priority','status','health','start','deadline','description','nextSteps','risks','zohoService'].forEach(k=>p[k] = String(fd.get(k)||'').trim());
     p.name = name; p.progress = pct(fd.get('progress'));
     p.budget = fd.get('budget')==='' ? '' : Number(fd.get('budget'));
     p.spent  = fd.get('spent')===''  ? '' : Number(fd.get('spent'));
@@ -1019,16 +1137,16 @@ function openEditor(id){
     const pendingUpd = $('#u-text').value.trim();
     if(pendingUpd) p.updates.push({date:$('#u-date').value || isoToday(), text:pendingUpd});
     p.milestones = p.milestones.filter(m=>m.name.trim() || m.date);
+    p.offers = p.offers.filter(o=>String(o.client||'').trim() || String(o.deal||'').trim());
     p.updated = isoToday();
     if(orig) Object.assign(orig, p); else data.projects.push(p);
-    closeOverlay(); changed(); toast(orig ? 'Zmeny použité – nezabudnite uložiť do súboru.' : 'Projekt pridaný – nezabudnite uložiť do súboru.');
+    closeOverlay(); changed(); toast(orig ? 'Zmeny použité – nezabudnite uložiť.' : 'Projekt pridaný – nezabudnite uložiť.');
   });
   form.elements.name.focus();
 }
 
 /* ======================= štart ======================= */
 window.addEventListener('hashchange', ()=>{
-  if(/(^|[#&])(code|state|error)=/.test(location.hash)) return;   // návrat z prihlásenia Microsoft
   view = viewFromHash(); closeOverlay(); render(); window.scrollTo(0,0);
 });
 window.addEventListener('beforeunload', e=>{ if(isDirty()){ e.preventDefault(); e.returnValue=''; } });
