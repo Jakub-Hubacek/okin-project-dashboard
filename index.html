@@ -175,6 +175,10 @@ select.field{-webkit-appearance:none;appearance:none;padding-right:38px;cursor:p
 
 /* ---------- drawer / modal ---------- */
 #overlay:empty{display:none}
+html.locked,html.locked body{overflow:hidden}
+html.locked body{overscroll-behavior:none}
+.backdrop{overscroll-behavior:contain;touch-action:pan-y}
+.drawer,.modal-wrap,.pop,.of-scroll{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .backdrop{position:fixed;inset:0;background:rgba(5,5,69,.45);z-index:50;display:flex;justify-content:flex-end}
 .drawer{background:var(--white);width:min(620px,100%);height:100%;overflow-y:auto;padding:28px 32px 40px}
 .modal-wrap{justify-content:center;align-items:flex-start;overflow-y:auto;padding:32px 16px}
@@ -993,6 +997,26 @@ document.addEventListener('mouseover', e=>{
 });
 document.addEventListener('mouseleave', hideTip);
 window.addEventListener('scroll', hideTip, true);
+/* ---------- zámok stránky pod otvoreným oknom ---------- */
+(()=>{
+  const ov = document.getElementById('overlay');
+  let savedY = 0;
+  const sync = ()=>{
+    const open = ov.childElementCount > 0, root = document.documentElement;
+    if(open && !root.classList.contains('locked')){
+      savedY = scrollY;
+      const sb = innerWidth - root.clientWidth;          // šírka posuvníka – aby stránka neposkočila
+      root.style.setProperty('--sb', sb + 'px'); document.body.style.paddingRight = sb ? sb + 'px' : '';
+      root.classList.add('locked');
+    } else if(!open && root.classList.contains('locked')){
+      root.classList.remove('locked'); document.body.style.paddingRight = '';
+      if(scrollY !== savedY) scrollTo(0, savedY);
+    }
+  };
+  new MutationObserver(sync).observe(ov, {childList:true});
+  // koliesko nad tmavým pozadím nesmie posúvať nič
+  ov.addEventListener('wheel', e=>{ if(e.target.classList && e.target.classList.contains('backdrop') && !e.target.classList.contains('modal-wrap')) e.preventDefault(); }, {passive:false});
+})();
 let editorSave = null;
 function closeOverlay(){ $('#overlay').innerHTML=''; editorSave = null; }
 document.addEventListener('keydown', e=>{
