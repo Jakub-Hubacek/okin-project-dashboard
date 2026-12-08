@@ -144,6 +144,22 @@ select.field{-webkit-appearance:none;appearance:none;padding-right:38px;cursor:p
 .g-bar.plan{border-style:dashed;background:var(--white)}
 .g-ms{position:absolute;top:13px;width:12px;height:12px;transform:translateX(-50%) rotate(45deg);background:var(--white);border:2px solid var(--navy);z-index:2}
 .g-ms.done{background:var(--navy)}
+.g-ms{cursor:default;transition:transform .12s}
+.g-ms:hover{transform:translateX(-50%) rotate(45deg) scale(1.3)}
+.g-ms::before{content:'';position:absolute;inset:-7px}
+.tip{position:fixed;z-index:80;max-width:280px;background:var(--navy);color:var(--white);border-radius:10px;padding:10px 14px 11px;font-size:13px;line-height:1.4;pointer-events:none;opacity:0;transition:opacity .12s}
+.tip.on{opacity:1}
+.tip::after{content:'';position:absolute;left:var(--ax,50%);width:10px;height:10px;background:var(--navy);transform:translateX(-50%) rotate(45deg);bottom:-5px}
+.tip.below::after{bottom:auto;top:-5px}
+.tip-k{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;opacity:.7;font-weight:500}
+.tip-t{font-weight:600;font-size:14px;margin:2px 0 8px}
+.tip-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tip-chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;background:rgba(255,255,255,.14)}
+.tip-chip.ok{background:var(--green);color:var(--navy)}
+.tip-chip.late{background:var(--red);color:var(--white)}
+.tip-f{margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,.18);font-size:12px;opacity:.8}
+@media (prefers-reduced-motion:reduce){.tip,.g-ms{transition:none}}
+@media print{.tip{display:none}}
 .g-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);padding:6px 16px 18px}
 .g-legend span{display:inline-flex;align-items:center;gap:6px}
 .g-legend .ms{width:10px;height:10px;transform:rotate(45deg);border:2px solid var(--navy);display:inline-block}
@@ -238,6 +254,15 @@ textarea.field{min-height:80px;resize:vertical}
 .modal-foot{display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
 .modal .modal-foot{position:sticky;bottom:-32px;z-index:2;background:var(--white);margin:28px -32px -28px;padding:16px 32px 20px;border-radius:0 0 var(--radius) var(--radius)}
 .m-state{margin-right:auto;font-size:13px;color:var(--muted)}
+.sub-switch{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.switch{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;user-select:none}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch .sw{position:relative;width:40px;height:22px;border-radius:999px;background:var(--grey-200);border:1px solid var(--line-strong);transition:background .15s;flex:none}
+.switch .sw::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--white);border:1px solid var(--line-strong);transition:transform .15s}
+.switch input:checked + .sw{background:var(--green-dk);border-color:var(--green-dk)}
+.switch input:checked + .sw::after{transform:translateX(18px);border-color:var(--green-dk)}
+.switch input:focus-visible + .sw{outline:2px solid var(--green-dk);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.switch .sw,.switch .sw::after{transition:none}}
 .m-state.is-dirty{color:var(--amber);font-weight:500}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:var(--white);padding:10px 18px;border-radius:999px;font-size:14px;z-index:100;max-width:calc(100% - 32px)}
 footer{border-top:1px solid var(--line);padding:18px 0 28px;font-size:12.5px;color:var(--muted)}
@@ -315,6 +340,7 @@ const PRIORITY = {high:'Vysoká', mid:'Stredná', low:'Nízka'};
 const OFFER_STAGE = {sent:'Ponuka odoslaná', won:'Prijatá', lost:'Zamietnutá', lead:'Oslovený – bez ponuky', cancel:'Zrušené'};
 const OFFER_ORDER = {sent:0, won:1, lead:2, lost:3, cancel:4};
 function offersFor(p){
+  if(p.offersOff) return {list: [], source: '', updated: '', auto:false, off:true};
   const svc = (p.zohoService || '').trim();
   if(svc){
     const list = zoho && zoho.services ? (zoho.services[svc] || zoho.services[Object.keys(zoho.services).find(k=>k.toLowerCase()===svc.toLowerCase())]) : null;
@@ -796,8 +822,18 @@ function renderGantt(list){
   const rows = items.map(p=>{
     const a = at(parseD(p.start)), b = at(parseD(p.deadline));
     const cls = p.status==='done' ? 'done' : (p.health||'ok') + (p.status==='plan' ? ' plan' : '');
-    const ms = (p.milestones||[]).filter(m=>parseD(m.date)).map(m=>
-      `<span class="g-ms ${m.done?'done':''}" style="left:${at(parseD(m.date))}%" title="${esc(m.name)} – ${fmtD(m.date)}${m.done?' (splnené)':''}"></span>`).join('');
+    const all = p.milestones||[], doneN = all.filter(m=>m.done).length;
+    const ms = all.filter(m=>parseD(m.date)).map(m=>{
+      const d = daysTo(m.date);
+      const st = m.done ? '<span class="tip-chip ok">Splnené</span>'
+        : d < 0 ? `<span class="tip-chip late">${-d} ${dni(-d)} po termíne</span>`
+        : d === 0 ? '<span class="tip-chip">dnes</span>'
+        : `<span class="tip-chip">o ${d} ${dni(d)}</span>`;
+      const tip = `<div class="tip-k">Míľnik · ${esc(p.name)}</div><div class="tip-t">${esc(m.name||'(bez názvu)')}</div>`
+        + `<div class="tip-r"><span>${fmtD(m.date)}</span>${st}</div>`
+        + `<div class="tip-f">Splnené míľniky projektu: ${doneN} z ${all.length}</div>`;
+      return `<span class="g-ms ${m.done?'done':''}" style="left:${at(parseD(m.date))}%" data-tip="${esc(tip)}" aria-label="${esc(m.name)} – ${fmtD(m.date)}${m.done?' (splnené)':''}"></span>`;
+    }).join('');
     return `<div class="g-row">
       <div class="g-label" data-open="${esc(p.id)}" title="${esc(p.name)}">${esc(p.name)}</div>
       <div class="g-track">${grid}
@@ -934,6 +970,29 @@ function wireOverlay(){
   $$('#overlay [data-close]').forEach(el=>el.addEventListener('click', e=>{ if(e.target===el) closeOverlay(); }));
   const f = $('#overlay .x, #overlay input, #overlay button'); if(f) f.focus();
 }
+/* ---------- bublina pri prechode myšou (míľniky) ---------- */
+const tipEl = document.createElement('div'); tipEl.className = 'tip'; tipEl.setAttribute('role','tooltip'); document.body.appendChild(tipEl);
+let tipFor = null;
+function hideTip(){ tipFor = null; tipEl.classList.remove('on'); }
+function showTip(el){
+  tipFor = el; tipEl.innerHTML = el.dataset.tip; tipEl.classList.remove('below');
+  const r = el.getBoundingClientRect(), t = tipEl.getBoundingClientRect(), gap = 10, m = 8;
+  const cx = r.left + r.width/2;
+  let x = Math.min(Math.max(cx - t.width/2, m), innerWidth - t.width - m);
+  let y = r.top - t.height - gap;
+  if(y < m){ y = r.bottom + gap; tipEl.classList.add('below'); }
+  tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px';
+  tipEl.style.setProperty('--ax', Math.min(Math.max(cx - x, 14), t.width - 14) + 'px');
+  tipEl.classList.add('on');
+}
+const canHover = matchMedia('(hover: hover)');
+document.addEventListener('mouseover', e=>{
+  if(!canHover.matches) return;
+  const el = e.target.closest && e.target.closest('[data-tip]');
+  if(el){ if(el !== tipFor) showTip(el); } else if(tipFor) hideTip();
+});
+document.addEventListener('mouseleave', hideTip);
+window.addEventListener('scroll', hideTip, true);
 let editorSave = null;
 function closeOverlay(){ $('#overlay').innerHTML=''; editorSave = null; }
 document.addEventListener('keydown', e=>{
@@ -1092,7 +1151,10 @@ function openEditor(id){
       <div id="ms-rows"></div>
       <button type="button" class="btn btn-sm" id="ms-add">+ Pridať míľnik</button>
 
-      <div class="subhead">Cenové ponuky <span class="psub" style="font-weight:400">– kde sme poslali ponuku</span></div>
+      <div class="subhead sub-switch"><span>Cenové ponuky <span class="psub" style="font-weight:400">– kde sme poslali ponuku</span></span>
+        <label class="switch"><input type="checkbox" id="of-on" ${p.offersOff ? '' : 'checked'}><span class="sw" aria-hidden="true"></span><span id="of-on-lbl">${p.offersOff ? 'Vypnuté' : 'Zobrazovať'}</span></label></div>
+      <p class="psub" id="of-off-note" ${p.offersOff ? '' : 'hidden'} style="margin:0">Pri tomto projekte sa cenové ponuky nezobrazujú – v prehľade ani v detaile.</p>
+      <div id="of-body" ${p.offersOff ? 'hidden' : ''}>
       <div class="form-grid" style="margin-bottom:12px">
         <label class="lbl">Napojenie na Zoho – typ služby<input class="field" name="zohoService" list="zoho-svc" value="${esc(p.zohoService||'')}" placeholder="napr. RaaS, SmartCool"></label>
         <p class="psub" id="zoho-info" style="align-self:end;margin:0 0 10px"></p>
@@ -1104,6 +1166,7 @@ function openEditor(id){
         <button type="button" class="btn btn-sm" id="of-add">+ Pridať ponuku</button>
         <label class="btn btn-sm">Načítať zo súboru (JSON)<input type="file" accept="application/json,.json" id="of-import" hidden></label>
         <span class="psub" id="of-src">${p.offersSource ? 'Zdroj: ' + esc(p.offersSource) + (p.offersUpdated ? ', stav k ' + fmtD(p.offersUpdated) : '') : ''}</span>
+      </div>
       </div>
       </div>
 
@@ -1176,6 +1239,11 @@ function openEditor(id){
     $('#zoho-info').textContent = r.missing ? `Pre „${svc}“ zatiaľ nie sú v zoho.json žiadne údaje – objavia sa po najbližšej aktualizácii.` : `Ponuky sa načítajú automaticky zo Zoho (${r.list.length} obchodov). Ručné ponuky sa nezobrazujú.`;
   };
   form.elements.zohoService.addEventListener('input', zohoSync); zohoSync();
+  $('#of-on').addEventListener('change', e=>{
+    const on = e.target.checked;
+    $('#of-body').hidden = !on; $('#of-off-note').hidden = on;
+    $('#of-on-lbl').textContent = on ? 'Zobrazovať' : 'Vypnuté';
+  });
   $('#of-add').addEventListener('click', ()=>{ p.offers.push({client:'', deal:'', sent:isoToday(), amount:'', stage:'sent'}); drawOf(); $('#of-rows .of-edit:last-child input').focus(); });
   $('#of-import').addEventListener('change', async e=>{
     const f = e.target.files[0]; e.target.value = ''; if(!f) return;
@@ -1218,6 +1286,7 @@ function openEditor(id){
     if(!name){ form.elements.name.focus(); toast('Vyplňte názov projektu.'); return false; }
     ['code','client','owner','priority','status','health','start','deadline','description','nextSteps','risks','zohoService'].forEach(k=>p[k] = String(fd.get(k)||'').trim());
     p.name = name; p.progress = pct(fd.get('progress'));
+    if($('#of-on').checked) delete p.offersOff; else p.offersOff = true;
     p.budget = fd.get('budget')==='' ? '' : Number(fd.get('budget'));
     p.spent  = fd.get('spent')===''  ? '' : Number(fd.get('spent'));
     if(p.status==='done'){ p.progress = 100; form.elements.progress.value = 100; }
