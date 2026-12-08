@@ -235,7 +235,10 @@ textarea.field{min-height:80px;resize:vertical}
 .ms-edit label{display:flex;gap:6px;align-items:center;font-size:13px;white-space:nowrap}
 .upd-edit{display:grid;grid-template-columns:150px 1fr auto;gap:8px;align-items:start;margin-bottom:10px}
 .subhead{font-size:14px;font-weight:600;margin:24px 0 10px;padding-top:18px;border-top:1px solid var(--line)}
-.modal-foot{display:flex;gap:10px;justify-content:flex-end;margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+.modal-foot{display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+.modal .modal-foot{position:sticky;bottom:-32px;z-index:2;background:var(--white);margin:28px -32px -28px;padding:16px 32px 20px;border-radius:0 0 var(--radius) var(--radius)}
+.m-state{margin-right:auto;font-size:13px;color:var(--muted)}
+.m-state.is-dirty{color:var(--amber);font-weight:500}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:var(--white);padding:10px 18px;border-radius:999px;font-size:14px;z-index:100;max-width:calc(100% - 32px)}
 footer{border-top:1px solid var(--line);padding:18px 0 28px;font-size:12.5px;color:var(--muted)}
 footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -260,6 +263,7 @@ footer a{color:var(--muted)}
   .form-grid{grid-template-columns:1fr}
   .facts{grid-template-columns:1fr}
   .drawer,.modal{padding:22px 18px}
+  .modal .modal-foot{margin:24px -18px -22px;padding:14px 18px 18px}
   .ms-edit{grid-template-columns:1fr 1fr}
   .of-edit{grid-template-columns:1fr 1fr}
   .of-scroll{max-height:60vh}
@@ -506,7 +510,7 @@ async function save(){
   if(!ONLINE){
     download(body, DATA_FILE, 'application/json');
     commitSaved(out); toast('Stiahnutý ' + DATA_FILE + '.');
-    return;
+    return true;
   }
   saving = true;
   const btn = $('#a-save'); if(btn){ btn.disabled = true; btn.textContent = 'Ukladám…'; }
@@ -521,11 +525,13 @@ async function save(){
     const zt = await gistFile(saved, ZOHO_FILE); if(zt) zoho = parseZoho(zt) || zoho;
     saving = false;
     commitSaved(out); toast('Uložené. Riaditeľ uvidí zmeny po obnovení stránky.');
+    return true;
   }catch(e){
     saving = false; console.error(e);
     if(e.status === 401){ store.set(TOKEN_KEY, ''); token = ''; }
     alert(e.message + (e.status === 412 ? '\n\nVaše zmeny ostali v prehliadači ako koncept. Obnovte stránku, skontrolujte aktuálne dáta a koncept podľa potreby obnovte.' : '') + (e.status === 401 ? '\n\nZmeny ostali ako koncept – prihláste sa novým tokenom.' : ''));
     render();
+    return false;
   }
 }
 function signOut(){ store.set(TOKEN_KEY, ''); token = ''; }
@@ -928,11 +934,12 @@ function wireOverlay(){
   $$('#overlay [data-close]').forEach(el=>el.addEventListener('click', e=>{ if(e.target===el) closeOverlay(); }));
   const f = $('#overlay .x, #overlay input, #overlay button'); if(f) f.focus();
 }
-function closeOverlay(){ $('#overlay').innerHTML=''; }
+let editorSave = null;
+function closeOverlay(){ $('#overlay').innerHTML=''; editorSave = null; }
 document.addEventListener('keydown', e=>{
   if(e.key==='Escape' && closeOffer()) return;
   if(e.key==='Escape' && $('#overlay').innerHTML && !$('#overlay .modal')) closeOverlay();
-  if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='s' && view==='admin'){ e.preventDefault(); save(); }
+  if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='s' && view==='admin'){ e.preventDefault(); if(editorSave) editorSave(); else save(); }
 });
 
 /* ---------- ADMIN ---------- */
@@ -1105,8 +1112,10 @@ function openEditor(id){
       <div id="upd-rows"></div>
 
       <div class="modal-foot">
-        <button type="button" class="btn" data-cancel>Zrušiť</button>
-        <button type="submit" class="btn btn-primary">${orig ? 'Použiť zmeny' : 'Pridať projekt'}</button>
+        <span class="m-state" id="m-state" aria-live="polite"></span>
+        <button type="button" class="btn" data-cancel>Zavrieť</button>
+        <button type="button" class="btn" id="m-save-close">Uložiť a zavrieť</button>
+        <button type="submit" class="btn btn-primary" id="m-save" title="Cmd/Ctrl + S">Uložiť</button>
       </div>
     </form>
   </div>`;
@@ -1178,7 +1187,7 @@ function openEditor(id){
       p.offers = list.map(o=>({client:String(o.client||''), deal:String(o.deal||''), sent:String(o.sent||''), amount:(o.amount===''||o.amount==null)?'':Number(o.amount), stage:OFFER_STAGE[o.stage]?o.stage:'sent', note:String(o.note||''), closing:o.closing?String(o.closing):undefined, start:o.start?String(o.start):undefined, months:Number(o.months)>0?Number(o.months):undefined, owner:o.owner?String(o.owner):undefined, zohoId:o.zohoId?String(o.zohoId):undefined}));
       p.offersSource = d.source ? String(d.source) : ''; p.offersUpdated = d.updated ? String(d.updated) : isoToday();
       $('#of-src').textContent = p.offersSource ? 'Zdroj: ' + p.offersSource + ', stav k ' + fmtD(p.offersUpdated) : '';
-      drawOf(); toast(`Načítaných ${list.length} ponúk – potvrďte „Použiť zmeny“ a uložte.`);
+      drawOf(); toast(`Načítaných ${list.length} ponúk – nezabudnite uložiť.`);
     }catch(err){ alert('Súbor sa nepodarilo načítať: ' + err.message); }
   });
   $('#ms-add').addEventListener('click', ()=>{ p.milestones.push({name:'', date:'', done:false}); drawMs(); $('#ms-rows .ms-edit:last-child input').focus(); });
@@ -1186,25 +1195,62 @@ function openEditor(id){
     const t = $('#u-text').value.trim(); if(!t) return $('#u-text').focus();
     p.updates.push({date:$('#u-date').value || isoToday(), text:t}); $('#u-text').value=''; drawUpd();
   });
-  $$('[data-cancel]', form).forEach(b=>b.addEventListener('click', closeOverlay));
-  form.addEventListener('submit', e=>{
-    e.preventDefault();
+  // --- stav úprav v okne a ukladanie bez zatvorenia ---
+  let mDirty = false, mSavedAt = null, isNew = !orig;
+  const mState = ()=>{
+    const el = $('#m-state'); if(!el) return;
+    el.className = 'm-state' + (mDirty ? ' is-dirty' : '');
+    el.textContent = saving ? 'Ukladám…' : mDirty ? 'Neuložené zmeny' : mSavedAt ? 'Uložené o ' + mSavedAt.toLocaleTimeString('sk-SK',{hour:'2-digit',minute:'2-digit'}) : '';
+  };
+  const markM = ()=>{ if(!mDirty){ mDirty = true; mState(); } };
+  form.addEventListener('input', markM);
+  form.addEventListener('click', e=>{ if(e.target.closest('#ms-add,#of-add,#u-add,[data-mdel],[data-udel],[data-odel]')) markM(); });
+  const tryClose = ()=>{
+    if(mDirty && !confirm('V projekte máte neuložené úpravy. Zavrieť bez uloženia?')) return;
+    closeOverlay();
+  };
+  $$('[data-cancel]', form).forEach(b=>b.addEventListener('click', tryClose));
+
+  // prenesie obsah formulára do dát bez zatvorenia okna; false = chýba názov
+  const apply = ()=>{
     const fd = new FormData(form);
     const name = String(fd.get('name')||'').trim();
-    if(!name){ form.elements.name.focus(); toast('Vyplňte názov projektu.'); return; }
+    if(!name){ form.elements.name.focus(); toast('Vyplňte názov projektu.'); return false; }
     ['code','client','owner','priority','status','health','start','deadline','description','nextSteps','risks','zohoService'].forEach(k=>p[k] = String(fd.get(k)||'').trim());
     p.name = name; p.progress = pct(fd.get('progress'));
     p.budget = fd.get('budget')==='' ? '' : Number(fd.get('budget'));
     p.spent  = fd.get('spent')===''  ? '' : Number(fd.get('spent'));
-    if(p.status==='done') p.progress = 100;
+    if(p.status==='done'){ p.progress = 100; form.elements.progress.value = 100; }
     const pendingUpd = $('#u-text').value.trim();
-    if(pendingUpd) p.updates.push({date:$('#u-date').value || isoToday(), text:pendingUpd});
+    if(pendingUpd){ p.updates.push({date:$('#u-date').value || isoToday(), text:pendingUpd}); $('#u-text').value=''; drawUpd(); }
+    const msN = p.milestones.length, ofN = p.offers.length;
     p.milestones = p.milestones.filter(m=>m.name.trim() || m.date);
     p.offers = p.offers.filter(o=>String(o.client||'').trim() || String(o.deal||'').trim());
+    if(p.milestones.length !== msN) drawMs();
+    if(p.offers.length !== ofN) drawOf();
     p.updated = isoToday();
-    if(orig) Object.assign(orig, p); else data.projects.push(p);
-    closeOverlay(); changed(); toast(orig ? 'Zmeny použité – nezabudnite uložiť.' : 'Projekt pridaný – nezabudnite uložiť.');
-  });
+    const i = data.projects.findIndex(x=>x.id===p.id);
+    if(i >= 0) data.projects[i] = clone(p); else data.projects.push(clone(p));
+    if(isNew){ isNew = false; $('.d-head h2', form).textContent = 'Upraviť projekt'; }
+    changed();
+    return true;
+  };
+  const doSave = async (close)=>{
+    if(saving) return;
+    if(!apply()) return;
+    const btns = [$('#m-save'), $('#m-save-close')];
+    btns.forEach(b=>{ b.disabled = true; });
+    const wasDirty = mDirty; mDirty = false;
+    const pending = save(); mState();
+    const ok = await pending;
+    btns.forEach(b=>{ b.disabled = false; });
+    if(ok){ mSavedAt = new Date(); if(close){ closeOverlay(); return; } }
+    else mDirty = true;
+    mState();
+  };
+  editorSave = ()=>doSave(false);
+  $('#m-save-close').addEventListener('click', ()=>doSave(true));
+  form.addEventListener('submit', e=>{ e.preventDefault(); doSave(false); });
   form.elements.name.focus();
 }
 
