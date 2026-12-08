@@ -98,7 +98,7 @@ main.wrap{padding-top:28px;padding-bottom:56px}
 .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:14px 16px}
 .filters input[type=search]{flex:1;min-width:200px}
 .field{border:1px solid var(--line-strong);border-radius:8px;padding:8px 12px;background:var(--white);min-width:0}
-select.field{padding-right:28px}
+select.field{-webkit-appearance:none;appearance:none;padding-right:38px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23050545' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:12px 8px}
 
 /* ---------- attention ---------- */
 .attn{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
@@ -200,7 +200,8 @@ label.lbl .field{color:var(--navy);font-size:14.5px;width:100%}
 textarea.field{min-height:80px;resize:vertical}
 .pad{padding:18px 20px}
 .atable td{padding:12px 14px}
-.atable td .field{padding:6px 8px;font-size:13.5px}
+.atable td .field{padding:6px 10px;font-size:13.5px}
+.atable td select.field{padding-right:32px;background-position:right 11px center}
 .atable .num{width:76px}
 .actions{display:flex;gap:6px;justify-content:flex-end}
 .ms-edit{display:grid;grid-template-columns:1fr 160px auto auto;gap:8px;align-items:center;margin-bottom:10px}
